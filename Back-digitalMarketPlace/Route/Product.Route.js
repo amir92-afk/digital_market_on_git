@@ -65,7 +65,7 @@ router.post("/user-balance", authenticate, authorize("seller"), productControlle
 router.post("/adminProduct", authenticate, authorize("admin"), productController.postProductAdmin);
 router.post("/updateStatusAdmin", authenticate, authorize("admin"), productController.updateStatusAdmin);
 router.get("/getAllProductAdmin", authenticate, authorize("admin"), productController.getAllProductAdmin);
-router.get("/inactive/:prodId", authenticate, authorize("admin"), productController.getProdInactive);
+router.patch("/inactive/:prodId", authenticate, authorize("admin"), productController.getProdInactive);
 router.post("/edit-product", authenticate, authorize("admin"), upload.single("file"), productController.postEditProduct);
 router.delete("/delete-product/:id", authenticate, authorize("seller", "admin"), productController.deleteProduct);
 
