@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 document.addEventListener("DOMContentLoaded", () => {
   const urlparams = new URLSearchParams(window.location.search);
   const btn_products = document.getElementById("products");
@@ -23,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
       btn_products.classList.add("active");
       document.getElementById("downloadsTab").classList.add("hidden");
       document.getElementById("dashboard-products").classList.remove("hidden");
-      fetch(`http://127.0.0.1:8080/product/sellerProduct/${userName.id}`, {
+      authFetch(`http://127.0.0.1:8080/product/sellerProduct/${userName.id}`, {
         method: "GET",
         headers: { "Content-Type": "application/json" },
       })
@@ -37,7 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
     if (userName.role === "admin") {
-      fetch(`http://127.0.0.1:8080/product/adminProduct`, {
+      authFetch(`http://127.0.0.1:8080/product/adminProduct`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -79,7 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function createOrder() {
   const user = JSON.parse(localStorage.getItem("user"));
   const orderIds = JSON.parse(localStorage.getItem(`${user.id}`)) || [];
-  fetch("http://127.0.0.1:8080/product/checkOrder", {
+  authFetch("http://127.0.0.1:8080/product/checkOrder", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -111,7 +112,7 @@ function createOrder() {
           span_hajm.id = "hj";
           downloadbtn.id = "downloadbtn";
           //Add value
-          fetch(`http://127.0.0.1:8080/product/product/${item}`, {
+          authFetch(`http://127.0.0.1:8080/product/product/${item}`, {
             method: "GET",
             headers: { "Content-Type": "application/json" },
           })
@@ -129,7 +130,7 @@ function createOrder() {
           //Add Event
           downloadbtn.addEventListener("click", (e) => {
             const user = JSON.parse(localStorage.getItem("user")) || [];
-            fetch("http://127.0.0.1:8080/product/getDownload", {
+            authFetch("http://127.0.0.1:8080/product/getDownload", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
@@ -145,7 +146,7 @@ function createOrder() {
                   console.log(btnId + "" + element.product.id);
                   if (element.product.id == btnId) {
                     window.location.href = `http://127.0.0.1:8080/product/dd/${element.product.id}`;
-                    // fetch(`http://127.0.0.1:8080/product/dd/${element.product.id}`, {
+                    // authFetch(`http://127.0.0.1:8080/product/dd/${element.product.id}`, {
                     //   method: "GET",
                     //   headers: { "Content-Type": "application/json" },
                     // }).then(async (res) => {
@@ -269,7 +270,7 @@ function createProductAdmin(products) {
     button_save.addEventListener("click", () => {
       // button_save.parentElement.getAttribute("id")
       // console.log(select.value);
-      fetch(`http://127.0.0.1:8080/product/updateStatusAdmin`, {
+      authFetch(`http://127.0.0.1:8080/product/updateStatusAdmin`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -282,7 +283,7 @@ function createProductAdmin(products) {
           if (data.message === "ok") {
             dashboard_products.innerHTML = "";
             const user = JSON.parse(localStorage.getItem("user"));
-            fetch(`http://127.0.0.1:8080/product/adminProduct`, {
+            authFetch(`http://127.0.0.1:8080/product/adminProduct`, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
