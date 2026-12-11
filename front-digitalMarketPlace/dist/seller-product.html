@@ -1,0 +1,114 @@
+<!DOCTYPE html><html dir="rtl" lang="fa"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل فروشنده | دیجی‌فایل</title>
+
+    <link rel="stylesheet" href="/admin-product.78cc32dd.css">
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="/index.html" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons">
+          <span class="user-name">فروشنده نمونه</span>
+          <button class="btn-secondary">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container seller-containerr">
+      <h1>📊 پنل فروشنده</h1>
+
+      <div class="seller-tabss">
+        <button class="tab-btnn activee" data-tab="products" id="products">
+          📦 محصولات من
+        </button>
+        <button class="tab-btnn" data-tab="sales" id="sales">💰 فروش‌ها</button>
+        <button class="tab-btnn" data-tab="wallet" id="wallet">
+          👛 کیف پول
+        </button>
+        <a href="/newProduct.html" class="add-product-btnn">➕ افزودن محصول جدید</a>
+      </div>
+
+      <!-- تب محصولات من (فعال) -->
+      <div id="productsTab" class="tab-content">
+        <div class="products-headerr">
+          <h2>محصولات من</h2>
+          <select class="product-filterr">
+            <option value="all">همه وضعیت‌ها</option>
+            <option value="pending">در انتظار تایید</option>
+            <option value="active">فعال</option>
+            <option value="rejected">رد شده</option>
+            <option value="inactive">غیرفعال</option>
+          </select>
+        </div>
+        <div class="products-grid" id="productsgrid">
+          <div class="product-cardd">
+            <div class="product-infoo">
+              <h3 class="product-titlee">کتاب آموزش جاوااسکریپت</h3>
+              <div class="product-pricee">85,000 تومان</div>
+              <div class="product-statuss status-active">فعال</div>
+            </div>
+            <div class="product-actionss">
+              <button class="edit-btnn">✏️ ویرایش</button>
+              <button class="delete-btnn">🗑️ حذف</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- تب فروش‌ها (مخفی) -->
+      <div id="salesTab" class="tab-content hidden">
+        <h2>فروش‌های من</h2>
+        <div class="sales-listt" id="sales-listt">
+          <div class="sale-itemm">
+            <div class="sale-infoo">
+              <strong>کتاب آموزش جاوااسکریپت</strong>
+              <span>تاریخ: ۱۴۰۲/۰۱/۲۰</span>
+              <span>مبلغ: 85,000 تومان</span>
+              <span>خریدار: مریم حسینی</span>
+            </div>
+            <div class="sale-statuss">پرداخت شده</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- تب کیف پول (مخفی) -->
+      <div id="walletTab" class="tab-content hidden">
+        <h2>کیف پول</h2>
+        <div class="wallet-cardd">
+          <div class="balance-boxx">
+            <span>موجودی قابل تسویه:</span>
+            <strong class="balance-amountt" id="balance-amountt"></strong>
+          </div>
+          <button class="withdraw-btnn">درخواست تسویه</button>
+          <p class="wallet-notee">تسویه حساب به صورت هفتگی انجام می‌شود.</p>
+        </div>
+      </div>
+      <!-- مودال حذف محصول -->
+      <div id="deleteModal" class="modal-overlay hidden">
+        <div class="modal-container">
+          <div class="modal-header">
+            <h3>🗑️ حذف محصول</h3>
+            <button class="modal-close" id="closeModalBtn">×</button>
+          </div>
+          <div class="modal-body">
+            <p>
+              آیا از حذف محصول <strong id="deleteProductTitle"></strong> مطمئن
+              هستید؟
+            </p>
+            <p class="warning-text">این عمل غیرقابل بازگشت است.</p>
+          </div>
+          <div class="modal-footer">
+            <button id="confirmDeleteBtn" class="delete-confirm-btn">
+              بله، حذف شود
+            </button>
+            <button id="cancelDeleteBtn" class="delete-cancel-btn">لغو</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/seller-product.7e1073aa.js"></script>
+  
+
+</body></html>

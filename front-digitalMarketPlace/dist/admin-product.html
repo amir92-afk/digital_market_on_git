@@ -1,0 +1,72 @@
+<!DOCTYPE html><html dir="rtl" lang="fa"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیریت | دیجی‌فایل</title>
+    <link rel="stylesheet" href="/admin-product.78cc32dd.css">
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="/index.html" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons">
+          <span id="adminName" class="user-name"></span>
+          <button id="logoutBtn" class="btn-secondary">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container admin-container">
+      <h1 class="page-title">پنل مدیریت</h1>
+
+      <div class="admin-tabs">
+        <button class="tab-btn active" data-tab="pending" id="pending-btn">
+          🕒 در انتظار تایید
+        </button>
+        <button class="tab-btn" data-tab="all" id="all-product">
+          📦 همه محصولات
+        </button>
+        <button class="tab-btn" data-tab="users" id="all-user">
+          👥 مدیریت کاربران
+        </button>
+      </div>
+
+      <div id="pendingTab" class="tab-content">
+        <h2>محصولات در انتظار تایید</h2>
+        <div id="pendingProducts" class="products-grid"></div>
+      </div>
+
+      <div id="allTab" class="tab-content hidden">
+        <h2>همه محصولات</h2>
+        <div id="allProducts" class="products-grid"></div>
+      </div>
+
+      <div id="usersTab" class="tab-content hidden">
+        <h2>مدیریت کاربران</h2>
+        <div id="usersList" class="users-table-container"></div>
+      </div>
+    </div>
+    <!-- مودال تغییر نقش -->
+    <div id="roleModal" class="modal hidden">
+      <div class="modal-content modal-sm">
+        <span class="close-modal" id="closeRoleModal">×</span>
+        <h3>✏️ تغییر نقش کاربر</h3>
+        <div class="modal-body">
+          <p>کاربر: <strong id="modalUserName"></strong></p>
+          <div class="form-group">
+            <label for="newRole">نقش جدید</label>
+            <select id="newRole" class="role-select">
+              <option value="user">کاربر عادی</option>
+              <option value="seller">فروشنده</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="saveRoleBtn" class="btn-primary">ذخیره تغییرات</button>
+          <button id="cancelRoleBtn" class="btn-secondary">انصراف</button>
+        </div>
+      </div>
+    </div>
+    <script src="/admin-product.36d4f4bc.js"></script>
+  
+
+<script src="/admin-product.888073f8.js"></script></body></html>

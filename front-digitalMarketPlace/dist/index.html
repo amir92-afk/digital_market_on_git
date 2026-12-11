@@ -1,0 +1,64 @@
+<!DOCTYPE html><html dir="rtl" lang="fa"><head>
+    <meta charset="UTF-8">
+    <title>دیجی‌فایل</title>
+    <link rel="stylesheet" href="/admin-product.78cc32dd.css">
+  </head>
+  <body id="body">
+    <header>
+      <div class="container">
+        <a href="#" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons">
+          <button id="loginBtn">ورود</button>
+          <button id="registerBtn" class="btn-primary">ثبت‌نام</button>
+          <button id="logoutBtnnnn" class="btn-primary">خروج</button>
+          <!-- <a href="product.html" class="btn-primary">product</a> -->
+          <a href="" id="dashboard" class="btn-primary">dashboard</a>
+          <a href="" id="ticket" class="btn-primary">تیکت ها</a>
+          <!-- <a href="checkout.html" class="btn-primary">checkout</a> -->
+          <a id="newProduct" href="/newProduct.html" class="btn-primary hidden">newProduct</a>
+          <button id="cartBtn">🛒 <span id="cartCount"></span></button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>بزرگترین بازار فایل دیجیتال</h1>
+    </section>
+
+    <div class="filters container">
+      <input id="search" type="text" placeholder="جستجو...">
+      <select id="sort">
+        <option value="newest">جدیدترین</option>
+        <option value="price_asc">ارزان‌ترین</option>
+        <option value="price_desc">گران‌ترین</option>
+      </select>
+    </div>
+
+    <main class="container" id="productsGrid">
+      <!-- <div class="loading">در حال بارگذاری...</div> -->
+    </main>
+
+    <div id="loginModal" class="modal hidden">
+      <div class="modal-content">
+        <h2>ورود</h2>
+        <input id="loginEmail" type="email" placeholder="ایمیل">
+        <input id="loginPass" type="password" placeholder="رمز عبور">
+        <button id="doLogin" class="btn-primary">ورود</button>
+        <button id="closeLogin" class="btn-secondary">انصراف</button>
+      </div>
+    </div>
+
+    <div id="registerModal" class="modal hidden">
+      <div class="modal-content">
+        <h2>ثبت‌نام</h2>
+        <input id="regName" placeholder="نام کامل">
+        <input id="regEmail" type="email" placeholder="ایمیل">
+        <input id="regPass" type="password" placeholder="رمز عبور">
+        <button id="doRegister" class="btn-primary">ثبت‌نام</button>
+        <button id="closeReg" class="btn-secondary">انصراف</button>
+      </div>
+    </div>
+    <script type="module" src="/front-digitalMarketPlace.e8f71c55.js"></script>
+  
+
+</body></html>

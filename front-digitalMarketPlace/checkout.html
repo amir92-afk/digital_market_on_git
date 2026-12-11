@@ -1,0 +1,69 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <title>تسویه حساب | پرداخت</title>
+    <link rel="stylesheet" href="./style/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="index.html" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons">
+        </div>
+      </div>
+    </header>
+
+    <div class="checkout-container">
+      <div class="container">
+        <h1>تسویه حساب</h1>
+
+        <div class="checkout-wrapper">
+          <!-- سمت راست: محصولات سبد خرید -->
+          <div class="checkout-cart">
+            <h2>محصولات انتخابی شما</h2>
+            <div id="cartItemsList">
+              <!-- آیتم‌های سبد خرید با JS پر می‌شوند -->
+            </div>
+            <div class="cart-total">
+              <span>جمع کل:</span>
+              <span id="totalAmount"></span>
+            </div>
+          </div>
+
+          <!-- سمت چپ: فرم پرداخت -->
+          <div class="checkout-payment">
+            <h2>اطلاعات پرداخت</h2>
+            <div class="payment-methods">
+              <label class="method active">
+                <input type="radio" name="payment" value="zarinpal" checked />
+                <span>زرین‌پال</span>
+              </label>
+            </div>
+
+            <div class="price-box">
+              <span>مبلغ قابل پرداخت:</span>
+              <strong id="payableAmount"></strong>
+            </div>
+
+            <button id="finalPayBtn" class="pay-btn">پرداخت نهایی</button>
+            <a href="index.html" class="back-shop">← بازگشت به فروشگاه</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- مودال لاگین (برای مواقعی که کاربر لاگین نکرده) -->
+    <div id="loginModal" class="modal hidden">
+      <div class="modal-content">
+        <h2>ورود به حساب</h2>
+        <input id="loginEmail" type="email" placeholder="ایمیل" />
+        <input id="loginPass" type="password" placeholder="رمز عبور" />
+        <button id="doLogin" class="btn-primary">ورود</button>
+        <button id="closeLogin" class="btn-secondary">انصراف</button>
+      </div>
+    </div>
+
+    <script src="./js/checkout.js"></script>
+  </body>
+</html>

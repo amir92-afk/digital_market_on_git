@@ -1,0 +1,87 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <title>مدیریت تیکت‌ها | ادمین</title>
+    <link rel="stylesheet" href="./style/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="index.html" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons">
+          <span class="user-name">ادمین</span>
+          <button class="btn-secondary">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container tickets-admin-container">
+      <h1>🎛️ مدیریت تیکت‌ها</h1>
+      <div class="ticket-admin-filter">
+        <select id="statusFilter">
+          <option value="all">همه وضعیت‌ها</option>
+          <option value="open">باز</option>
+          <option value="in_progress">در حال بررسی</option>
+          <option value="answered">پاسخ داده شده</option>
+          <option value="closed">بسته شده</option>
+        </select>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="جستجو در عنوان یا متن..."
+        />
+      </div>
+      <table class="ticket-admin-table">
+        <thead>
+          <tr>
+            <th>شناسه</th>
+            <th>عنوان</th>
+            <th>کاربر</th>
+            <th>اولویت</th>
+            <th>وضعیت</th>
+            <th>تاریخ</th>
+            <th>عملیات</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>مشکل در دانلود</td>
+            <td>علی رضایی</td>
+            <td><span class="ticket-admin-badge priority-high">زیاد</span></td>
+            <td><span class="ticket-admin-badge status-open">باز</span></td>
+            <td>۱۴۰۲/۰۱/۲۰</td>
+            <td>
+              <div class="ticket-admin-actions">
+                <button class="answer-btn">پاسخ</button>
+                <button>مشاهده</button>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>درخواست تسویه</td>
+            <td>مریم حسینی</td>
+            <td>
+              <span class="ticket-admin-badge priority-medium">متوسط</span>
+            </td>
+            <td>
+              <span class="ticket-admin-badge status-in_progress"
+                >در حال بررسی</span
+              >
+            </td>
+            <td>۱۴۰۲/۰۱/۱۸</td>
+            <td>
+              <div class="ticket-admin-actions">
+                <button class="answer-btn">پاسخ</button>
+                <button>مشاهده</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <script src="./js/admin-ticket.js"></script>
+  </body>
+</html>

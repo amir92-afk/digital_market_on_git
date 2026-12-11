@@ -1,0 +1,59 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <title>پنل کاربری</title>
+    <link rel="stylesheet" href="./style/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="index.html" class="logo">دیجی‌فایل</a>
+      </div>
+    </header>
+
+    <div class="dashboard-container container">
+      <aside class="sidebar">
+        <button class="tab-btn active" data-tab="profile" id="profile">
+          📋 پروفایل
+        </button>
+        <button class="tab-btn" data-tab="downloads" id="downloads">
+          ⬇️ دانلودها
+        </button>
+        <button class="tab-btn" data-tab="products" id="products">
+          محصولات
+        </button>
+        <hr />
+        <button id="logoutBtn" class="logout-btn">🚪 خروج</button>
+      </aside>
+
+      <main class="dashboard-main">
+        <div id="profileTab" class="tab-content">
+          <h2>پروفایل من</h2>
+          <p><strong>نام:</strong> <span id="userName"></span></p>
+          <p><strong>ایمیل:</strong> <span id="userEmail"></span></p>
+        </div>
+        <div id="downloadsTab" class="tab-content hidden">
+          <h2>فایل‌های قابل دانلود</h2>
+          <div id="items"></div>
+        </div>
+        <div class="dashboard-products" id="dashboard-products">
+          <!-- <div class="product-card10">
+            <h3>کتاب جاوااسکریپت</h3>
+            <span>amirhosein@gmail.com</span>
+            <p>85,000 تومان</p>
+            <select id="category" required>
+              <option value="">انتخاب کنید</option>
+              <option value="rejected">reject</option>
+              <option value="accept">accept</option>
+            </select>
+            <button>جزئیات</button>
+            <button style="background: #3d8f5b">ثبت</button>
+          </div> -->
+        </div>
+      </main>
+    </div>
+
+    <script src="./js/dashboard.js"></script>
+  </body>
+</html>

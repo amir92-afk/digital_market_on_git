@@ -1,0 +1,63 @@
+<!DOCTYPE html><html dir="rtl" lang="fa"><head>
+    <meta charset="UTF-8">
+    <title>افزودن محصول جدید</title>
+    <link rel="stylesheet" href="/admin-product.78cc32dd.css">
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="/index.html" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons">
+          <span id="userNameDisplay" class="user-name"></span>
+          <button id="logoutBtn" class="btn-secondary">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container form-container">
+      <h1>➕ افزودن محصول جدید</h1>
+
+      <form id="productForm">
+        <div class="form-group">
+          <label>عنوان محصول</label>
+          <input type="text" id="title" required="">
+        </div>
+
+        <div class="form-group">
+          <label>دسته‌بندی</label>
+          <select id="category" required="">
+            <option value="">انتخاب کنید</option>
+            <option value="template">قالب</option>
+            <option value="book">کتاب</option>
+            <option value="course">آموزش</option>
+            <option value="software">نرم‌افزار</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>قیمت (تومان)</label>
+          <input type="number" id="price" required="">
+        </div>
+
+        <div class="form-group">
+          <label>توضیحات محصول</label>
+          <textarea id="description" rows="5" required=""></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>فایل محصول (zip, pdf, ...)</label>
+          <input type="file" id="file" accept="" required=""><!--accept=".zip,.pdf,.rar,.mp4"  -->
+        </div>
+
+        <button type="submit" class="btn-primary submit-btn">
+          ذخیره محصول
+        </button>
+      </form>
+
+      <div id="message" class="message hidden"></div>
+    </div>
+    <script src="/newProduct.6cff1815.js"></script>
+
+  
+
+<script src="/newProduct.166d95cb.js"></script></body></html>

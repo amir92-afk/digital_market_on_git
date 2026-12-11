@@ -1,0 +1,151 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <title>جزئیات محصول</title>
+    <link rel="stylesheet" href="./style/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="index.html" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons"></div>
+      </div>
+    </header>
+
+    <main class="container product-page">
+      <div class="product-detail" id="productDetail">
+        <div class="product-gallery">
+          <div class="product-icon">📄</div>
+        </div>
+        <div class="product-info">
+          <h1 id="productTitle"></h1>
+          <div class="product-meta">
+            <span class="seller">فروشنده: <span id="sellerName"></span></span>
+            <span class="category">دسته: <span id="category"></span></span>
+            <span class="downloads"
+              >تعداد دانلود: <span id="downloadCount"></span
+            ></span>
+          </div>
+          <div class="product-price" id="productPrice"></div>
+          <div class="product-description">
+            <h3>توضیحات محصول</h3>
+            <p id="productDesc"></p>
+          </div>
+          <div class="product-actions">
+            <button id="buyNowBtn" class="buy-now-btn">
+              خرید و دانلود فوری
+            </button>
+            <button id="addToCartBtn" class="add-to-cart-btn">
+              افزودن به سبد خرید
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="product-tabs">
+        <button class="tab-btn active" data-tab="details" id="detailbtn">
+          جزئیات بیشتر
+        </button>
+        <button class="tab-btn" data-tab="reviews" id="reviewbtn">
+          نظرات کاربران
+        </button>
+        <button class="tab-btn" data-tab="similar" id="similarbtn">
+          محصولات مشابه
+        </button>
+      </div>
+
+      <div id="detailsTab" class="tab-content-product">
+        <h3>مشخصات فنی</h3>
+        <ul class="specs">
+          <li><span>فرمت فایل:</span> <span id="fileFormat">ZIP</span></li>
+          <li><span>حجم فایل:</span> <span id="fileSize">نامشخص</span></li>
+          <li><span>نسخه:</span> <span id="version">1.0</span></li>
+          <li><span>تاریخ بروزرسانی:</span> <span id="updateDate">-</span></li>
+        </ul>
+      </div>
+
+      <div id="reviewsTab" class="tab-content-product hidden">
+        <h3>نظرات کاربران</h3>
+        <div id="reviewsList" class="reviews-list">
+          <div class="no-reviews">هنوز نظری ثبت نشده است</div>
+          <div class="review-item">
+            <div class="review-header">
+              <span class="reviewer">علی رضایی</span>
+              <span class="rating-stars">⭐⭐⭐⭐</span>
+              <span class="review-date">۱۴۰۲/۰۱/۱۵</span>
+            </div>
+            <div class="review-comment">
+              قالب بسیار حرفه‌ای و پشتیبانی عالی. پیشنهاد می‌کنم.
+            </div>
+            <select id="category">
+              <option>انتخاب کنید</option>
+              <option value="inactive">inactive</option>
+              <option value="active">active</option>
+            </select>
+            
+          </div>
+        </div>
+        <div class="add-review">
+          <h4>ثبت نظر جدید</h4>
+          <textarea
+            id="reviewText"
+            rows="3"
+            placeholder="نظر خود را بنویسید..."
+          ></textarea>
+          <div class="rating">
+            <span>امتیاز شما:</span>
+            <select id="reviewRating">
+              <option value="5">⭐⭐⭐⭐⭐ عالی</option>
+              <option value="4">⭐⭐⭐⭐ خوب</option>
+              <option value="3">⭐⭐⭐ متوسط</option>
+              <option value="2">⭐⭐ ضعیف</option>
+              <option value="1">⭐ خیلی ضعیف</option>
+            </select>
+            
+          </div>
+          <button id="submitReviewBtn" class="btn-primary">ثبت نظر</button>
+        </div>
+      </div>
+
+      <div id="similarTab" class="tab-content-product hidden">
+        <h3>محصولات مشابه</h3>
+        <div id="similarProducts" class="similar-grid">
+          <div class="loading">در حال بارگذاری...</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- مودال لاگین -->
+    <div id="loginModal" class="modal hidden">
+      <div class="modal-content">
+        <h2>ورود</h2>
+        <input id="loginEmail" type="email" placeholder="ایمیل" />
+        <input id="loginPass" type="password" placeholder="رمز عبور" />
+        <button id="doLogin" class="btn-primary">ورود</button>
+        <button id="closeLogin" class="btn-secondary">انصراف</button>
+      </div>
+    </div>
+
+    <!-- مودال ثبت‌نام -->
+    <div id="registerModal" class="modal hidden">
+      <div class="modal-content">
+        <h2>ثبت‌نام</h2>
+        <input id="regName" placeholder="نام کامل" />
+        <input id="regEmail" type="email" placeholder="ایمیل" />
+        <input id="regPass" type="password" placeholder="رمز عبور" />
+        <button id="doRegister" class="btn-primary">ثبت‌نام</button>
+        <button id="closeReg" class="btn-secondary">انصراف</button>
+      </div>
+    </div>
+    <!-- مودال پیام -->
+    <div id="messageModal" class="modal hidden">
+      <div class="modal-content">
+        <p id="messageText"></p>
+        <button id="closeMessage" class="btn-primary">باشه</button>
+      </div>
+    </div>
+
+    <script src="./js/product.js"></script>
+  </body>
+</html>

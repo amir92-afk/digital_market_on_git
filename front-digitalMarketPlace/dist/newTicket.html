@@ -1,0 +1,43 @@
+<!DOCTYPE html><html dir="rtl" lang="fa"><head>
+    <meta charset="UTF-8">
+    <title>ارسال تیکت جدید</title>
+    <link rel="stylesheet" href="/admin-product.78cc32dd.css">
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="/index.html" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons">
+          <span class="user-name">کاربر</span>
+          <button class="btn-secondary">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container ticket-form-container">
+      <h1>📧 ارسال تیکت جدید</h1>
+      <form id="ticketForm">
+        <div class="ticket-form-group">
+          <label>عنوان تیکت</label>
+          <input type="text" id="title" placeholder="مشکل در دانلود فایل" required="">
+        </div>
+        <div class="ticket-form-group">
+          <label>اولویت</label>
+          <select id="priority">
+            <option value="low">کم</option>
+            <option value="medium" selected="">متوسط</option>
+            <option value="high">زیاد</option>
+          </select>
+        </div>
+        <div class="ticket-form-group">
+          <label>متن تیکت</label>
+          <textarea id="message" rows="5" placeholder="توضیحات کامل مشکل..." required=""></textarea>
+        </div>
+        <button type="submit" class="ticket-submit-btn" id="submit-btn">ارسال تیکت</button>
+      </form>
+      <div id="result" class="ticket-result-message"></div>
+    </div>
+    <script src="/newTicket.4b306a8b.js"></script>
+  
+
+<script src="/newTicket.f945d1a6.js"></script></body></html>
