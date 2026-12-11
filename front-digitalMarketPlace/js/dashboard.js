@@ -145,7 +145,17 @@ function createOrder() {
                 for (const element of data) {
                   console.log(btnId + "" + element.product.id);
                   if (element.product.id == btnId) {
-                    window.location.href = `http://127.0.0.1:8080/product/dd/${element.product.id}`;
+                    const fileResponse = await authFetch(`http://127.0.0.1:8080/product/dd/${element.product.id}`);
+                    if (!fileResponse.ok) throw new Error("دانلود فایل مجاز نیست");
+                    const fileBlob = await fileResponse.blob();
+                    const fileUrl = URL.createObjectURL(fileBlob);
+                    const link = document.createElement("a");
+                    link.href = fileUrl;
+                    link.download = element.product.title || "download";
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    URL.revokeObjectURL(fileUrl);
                     // authFetch(`http://127.0.0.1:8080/product/dd/${element.product.id}`, {
                     //   method: "GET",
                     //   headers: { "Content-Type": "application/json" },
