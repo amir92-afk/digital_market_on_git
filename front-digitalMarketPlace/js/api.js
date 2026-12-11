@@ -18,42 +18,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const orderIds = urlparams2.get("orderIds");
   const payment = urlparams.get("payment");
   if (payment === "success") {
-    const refId = urlparams.get("ref");
-    // const orderIds = urlparams.get("orderIds");
-    const status = "paid";
-    const total = JSON.parse(localStorage.getItem("total"));
-    const orders = JSON.parse(localStorage.getItem("order"));
-    const user = JSON.parse(localStorage.getItem("user"));
-    authFetch("http://127.0.0.1:8080/product/create-order", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        orders: orders,
-        orderIds: orderIds,
-        status: status,
-        total: total,
-        userId: user.id,
-        refId: refId,
-      }),
-    })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        if (data.message === "ok") {
-          localStorage.removeItem("total");
-          localStorage.removeItem("order");
-          user.quantity = "0";
-          localStorage.setItem("user", JSON.stringify(user));
-          if (orderIds) {
-            window.orderIds = orderIds;
-          }
-          document.getElementById("cartCount").textContent = user.quantity;
-          window.history.replaceState({}, "", window.location.pathname);
-        }
-      });
+    localStorage.removeItem("total");
+    localStorage.removeItem("order");
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    if (user) {
+      user.quantity = 0;
+      localStorage.setItem("user", JSON.stringify(user));
+    }
+    const cartCount = document.getElementById("cartCount");
+    if (cartCount) cartCount.textContent = "0";
+    window.history.replaceState({}, "", window.location.pathname);
+  } else if (payment === "failed") {
+    alert("پرداخت ناموفق بود یا توسط درگاه تأیید نشد.");
+    window.history.replaceState({}, "", window.location.pathname);
   }
 
   const loginBtn = document.getElementById("loginBtn");
