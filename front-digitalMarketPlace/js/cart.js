@@ -47,7 +47,7 @@ export function createProduct(data) {
     window.location.href = `edit-product.html?id=${data.id}`;
   });
   buttonDelete.addEventListener("click", () => {
-    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`)
+    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`, { method: "DELETE" })
       .then((res) => {
         return res.json();
       })
@@ -150,7 +150,7 @@ export function createProductAdmin(data) {
     window.location.href = `edit-product.html?id=${data.id}`;
   });
   buttonDelete.addEventListener("click", () => {
-    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`)
+    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`, { method: "DELETE" })
       .then((res) => {
         return res.json();
       })
