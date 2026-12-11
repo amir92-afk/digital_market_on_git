@@ -13,12 +13,13 @@ document.addEventListener("DOMContentLoaded", () => {
       },
       body: JSON.stringify({ orders: orders, total: total }),
     })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        // console.log(data);
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || !data.url) throw new Error(data.error || "شروع پرداخت ناموفق بود");
         window.location.href = data.url;
+      })
+      .catch((error) => {
+        alert(error.message || "خطا در اتصال به درگاه پرداخت");
       });
   });
 });
