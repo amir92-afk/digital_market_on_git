@@ -78,109 +78,64 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 function createOrder() {
-  const user = JSON.parse(localStorage.getItem("user"));
-  const orderIds = JSON.parse(localStorage.getItem(`${user.id}`)) || [];
-  authFetch("http://127.0.0.1:8080/product/checkOrder", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      userId: user.id,
-      orderIds,
-    }),
-  })
-    .then((res) => {
+  const items = document.getElementById("items");
+  items.innerHTML = "";
+  authFetch("http://127.0.0.1:8080/product/my-orders")
+    .then(async (res) => {
+      if (!res.ok) throw new Error("دریافت فهرست خریدها ناموفق بود");
       return res.json();
     })
-    .then((data) => {
-      if (data.message === "ok") {
-        document.getElementById("items").innerHTML = "";
-        orderIds.forEach((item) => {
-          const div_downloadItem = document.createElement("div");
-          const div_downloadInfo = document.createElement("div");
-          const strong = document.createElement("strong");
-          const span_date = document.createElement("span");
-          const span_hajm = document.createElement("span");
-          const downloadbtn = document.createElement("button");
-          //Add class
-          div_downloadItem.classList.add("download-item");
-          div_downloadInfo.classList.add("download-info");
-          downloadbtn.classList.add("download-btn");
-          strong.id = "tt";
-          span_date.id = "dd";
-          span_hajm.id = "hj";
-          downloadbtn.id = "downloadbtn";
-          //Add value
-          authFetch(`http://127.0.0.1:8080/product/product/${item}`, {
-            method: "GET",
-            headers: { "Content-Type": "application/json" },
-          })
-            .then((res) => {
-              return res.json();
-            })
-            .then((data) => {
-              strong.textContent = data.title;
-              span_date.textContent = data.createdAt;
-              span_hajm.textContent = formatFileSize(data.file_size);
-            });
-
-          downloadbtn.textContent = "Download";
-          downloadbtn.setAttribute("order-Id", `${item}`);
-          //Add Event
-          downloadbtn.addEventListener("click", (e) => {
-            const user = JSON.parse(localStorage.getItem("user")) || [];
-            authFetch("http://127.0.0.1:8080/product/getDownload", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                orderIds,
-              }),
-            })
-              .then((res) => {
-                return res.json();
-              })
-              .then(async (data) => {
-                const btnId = e.target.getAttribute("order-id");
-                for (const element of data) {
-                  console.log(btnId + "" + element.product.id);
-                  if (element.product.id == btnId) {
-                    const fileResponse = await authFetch(`http://127.0.0.1:8080/product/dd/${element.product.id}`);
-                    if (!fileResponse.ok) throw new Error("دانلود فایل مجاز نیست");
-                    const fileBlob = await fileResponse.blob();
-                    const fileUrl = URL.createObjectURL(fileBlob);
-                    const link = document.createElement("a");
-                    link.href = fileUrl;
-                    link.download = element.product.title || "download";
-                    document.body.appendChild(link);
-                    link.click();
-                    link.remove();
-                    URL.revokeObjectURL(fileUrl);
-                    // authFetch(`http://127.0.0.1:8080/product/dd/${element.product.id}`, {
-                    //   method: "GET",
-                    //   headers: { "Content-Type": "application/json" },
-                    // }).then(async (res) => {
-                    //   console.log(await res.json());
-                    // });
-                    break;
-                  } else {
-                    console.log(false);
-                    break;
-                  }
-                }
-              });
-          });
-          //Append child
-          div_downloadInfo.appendChild(strong);
-          div_downloadInfo.appendChild(span_date);
-          div_downloadInfo.appendChild(span_hajm);
-          div_downloadItem.appendChild(div_downloadInfo);
-          div_downloadItem.appendChild(downloadbtn);
-          document.getElementById("items").appendChild(div_downloadItem);
-        });
-      } else {
-        console.log("not access");
+    .then((orders) => {
+      if (!Array.isArray(orders) || orders.length === 0) {
+        items.textContent = "هنوز خرید تأییدشده‌ای ندارید.";
+        return;
       }
+      orders.forEach((order) => {
+        if (!order.product) return;
+        const product = order.product;
+        const div = document.createElement("div");
+        const info = document.createElement("div");
+        const title = document.createElement("strong");
+        const date = document.createElement("span");
+        const size = document.createElement("span");
+        const downloadBtn = document.createElement("button");
+        div.classList.add("download-item");
+        info.classList.add("download-info");
+        downloadBtn.classList.add("download-btn");
+        title.textContent = product.title;
+        date.textContent = order.createdAt ? new Date(order.createdAt).toLocaleDateString() : "";
+        size.textContent = formatFileSize(Number(product.file_size) || 0);
+        downloadBtn.textContent = "Download";
+        downloadBtn.addEventListener("click", async () => {
+          try {
+            downloadBtn.disabled = true;
+            const response = await authFetch("http://127.0.0.1:8080/product/dd/" + product.id);
+            if (!response.ok) throw new Error("دانلود فایل مجاز نیست");
+            const blob = await response.blob();
+            const fileUrl = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = fileUrl;
+            link.download = product.title || "download";
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+          } catch (error) {
+            alert(error.message || "خطا در دانلود فایل");
+          } finally {
+            downloadBtn.disabled = false;
+          }
+        });
+        info.appendChild(title);
+        info.appendChild(date);
+        info.appendChild(size);
+        div.appendChild(info);
+        div.appendChild(downloadBtn);
+        items.appendChild(div);
+      });
+    })
+    .catch((error) => {
+      items.textContent = error.message || "خطا در دریافت خریدها";
     });
 }
 function formatFileSize(bytes) {
