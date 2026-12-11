@@ -34,6 +34,7 @@ router.post("/payment", authenticate, productController.doPayment);
 router.post("/create-order", authenticate, productController.postCreateOrder);
 router.post("/checkOrder", authenticate, productController.checkOrder);
 router.post("/getDownload", authenticate, productController.getDownload);
+router.get("/my-orders", authenticate, productController.getMyOrders);
 router.get("/download/:orderId", authenticate, productController.download);
 router.get("/dd/:prodId", authenticate, async (req, res, next) => {
   try {
