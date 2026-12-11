@@ -82,7 +82,7 @@ function createProductAdmin(products) {
     select.id = "category";
     div.id = product.id;
     //Add value
-    h3.textConten = products.title;
+    h3.textContent = product.title;
     span.textContent = product.seller.email;
     p.textContent = product.price;
     option1.textContent = "انتخاب کنید";
@@ -210,7 +210,7 @@ function createAllProducts(products) {
       window.location.href = `edit-product.html?id=${product.id}`;
     });
     btn_delete.addEventListener("click", () => {
-      authFetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`)
+      authFetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`, { method: "DELETE" })
         .then((res) => {
           return res.json();
         })
