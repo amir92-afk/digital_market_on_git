@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 document.addEventListener("DOMContentLoaded", () => {
   main();
   // totalPrice();
@@ -5,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const orders = JSON.parse(localStorage.getItem("order")) || [];
     const total = document.getElementById("totalAmount").textContent;
 
-    fetch("http://127.0.0.1:8080/product/payment", {
+    authFetch("http://127.0.0.1:8080/product/payment", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
