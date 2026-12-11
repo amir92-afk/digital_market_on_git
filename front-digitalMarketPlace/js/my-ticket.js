@@ -1,10 +1,11 @@
+import { authFetch } from "./authFetch.js";
 document.addEventListener("DOMContentLoaded", () => {
   getTickets();
 });
 
 function getTickets() {
   const user = JSON.parse(localStorage.getItem("user"));
-  fetch(`http://127.0.0.1:8080/ticket/my-tickets/${user.id}`, {
+  authFetch(`http://127.0.0.1:8080/ticket/my-tickets/${user.id}`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
   })
