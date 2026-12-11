@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 document.addEventListener("DOMContentLoaded", () => {
   const pending_btn = document.getElementById("pending-btn");
   const all_product_btn = document.getElementById("all-product");
@@ -36,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   pendingTab.classList.forEach((clas) => {
     if (clas !== "hidden") {
-      fetch("http://127.0.0.1:8080/product/adminProduct", {
+      authFetch("http://127.0.0.1:8080/product/adminProduct", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
       })
@@ -81,7 +82,7 @@ function createProductAdmin(products) {
     select.id = "category";
     div.id = product.id;
     //Add value
-    h3.textConten = products.title;
+    h3.textContent = product.title;
     span.textContent = product.seller.email;
     p.textContent = product.price;
     option1.textContent = "انتخاب کنید";
@@ -96,7 +97,7 @@ function createProductAdmin(products) {
     button_save.addEventListener("click", () => {
       // button_save.parentElement.getAttribute("id")
       // console.log(select.value);
-      fetch(`http://127.0.0.1:8080/product/updateStatusAdmin`, {
+      authFetch(`http://127.0.0.1:8080/product/updateStatusAdmin`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -109,7 +110,7 @@ function createProductAdmin(products) {
           if (data.message === "ok") {
             pendingProducts.innerHTML = "";
             const user = JSON.parse(localStorage.getItem("user"));
-            fetch(`http://127.0.0.1:8080/product/adminProduct`, {
+            authFetch(`http://127.0.0.1:8080/product/adminProduct`, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
@@ -139,7 +140,7 @@ function createProductAdmin(products) {
   });
 }
 function allproducts() {
-  fetch("http://127.0.0.1:8080/product/getAllProductAdmin", {
+  authFetch("http://127.0.0.1:8080/product/getAllProductAdmin", {
     method: "GET",
     headers: { "Content-Type": "application/json" },
   })
@@ -209,14 +210,14 @@ function createAllProducts(products) {
       window.location.href = `edit-product.html?id=${product.id}`;
     });
     btn_delete.addEventListener("click", () => {
-      fetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`)
+      authFetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`, { method: "DELETE" })
         .then((res) => {
           return res.json();
         })
         .then((data) => {
           if (data.message === "ok") {
             // allProducts();
-            fetch("http://127.0.0.1:8080/product/getAllProductAdmin", {
+            authFetch("http://127.0.0.1:8080/product/getAllProductAdmin", {
               method: "GET",
               headers: { "Content-Type": "application/json" },
             })
@@ -321,7 +322,7 @@ function allusers(users) {
     btn_edit_role.style.marginRight = "5px";
     //Add event
     btn_delete_user.addEventListener("click", () => {
-      deleteUser(btn_edit_role.getAttribute("id"));
+      deleteUser(user.id);
     });
     btn_edit_role.addEventListener("click", () => {
       document.getElementById("roleModal").classList.remove("hidden");
@@ -356,14 +357,14 @@ function allusers(users) {
   document.getElementById("usersList").appendChild(table);
 }
 function getAllUsers() {
-  fetch("http://127.0.0.1:8080/user/users")
+  authFetch("http://127.0.0.1:8080/user/users")
     .then((res) => res.json())
     .then((data) => {
       allusers(data);
     });
 }
 function deleteUser(user) {
-  fetch("http://127.0.0.1:8080/user/edit-role", {
+  authFetch("http://127.0.0.1:8080/user/edit-role", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -381,7 +382,7 @@ function deleteUser(user) {
 function editgetUser(userId) {
   const userName = document.getElementById("modalUserName");
 
-  fetch(`http://127.0.0.1:8080/user/getuser/${userId}`, {
+  authFetch(`http://127.0.0.1:8080/user/getuser/${userId}`, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
   })
@@ -394,7 +395,7 @@ function editgetUser(userId) {
 }
 function editRoleUser(userId) {
   const NewRole = document.getElementById("newRole").value;
-  fetch(`http://127.0.0.1:8080/user/edit-role/${userId}`, {
+  authFetch(`http://127.0.0.1:8080/user/edit-role/${userId}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -409,8 +410,8 @@ function editRoleUser(userId) {
     });
 }
 function inactive(prodId) {
-  fetch(`http://127.0.0.1:8080/product/inactive/${prodId}`, {
-    method: "GET",
+  authFetch(`http://127.0.0.1:8080/product/inactive/${prodId}`, {
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
   })
     .then((res) => res.json())

@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 const user = JSON.parse(localStorage.getItem("user"));
 export function createProduct(data) {
   const productsGrid = document.getElementById("productsGrid");
@@ -46,14 +47,14 @@ export function createProduct(data) {
     window.location.href = `edit-product.html?id=${data.id}`;
   });
   buttonDelete.addEventListener("click", () => {
-    fetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`)
+    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`, { method: "DELETE" })
       .then((res) => {
         return res.json();
       })
       .then((data) => {
         console.log(data);
         if (data.message === "ok") {
-          fetch("http://127.0.0.1:8080/product/products")
+          authFetch("http://127.0.0.1:8080/product/products")
             .then((res) => {
               return res.json();
             })
@@ -149,14 +150,14 @@ export function createProductAdmin(data) {
     window.location.href = `edit-product.html?id=${data.id}`;
   });
   buttonDelete.addEventListener("click", () => {
-    fetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`)
+    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`, { method: "DELETE" })
       .then((res) => {
         return res.json();
       })
       .then((data) => {
         console.log(data);
         if (data.message === "ok") {
-          fetch("http://127.0.0.1:8080/product/products")
+          authFetch("http://127.0.0.1:8080/product/products")
             .then((res) => {
               return res.json();
             })

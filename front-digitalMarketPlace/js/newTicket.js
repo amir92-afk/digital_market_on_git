@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.getElementById("ticketForm");
   form.addEventListener("submit", (e) => {
@@ -10,7 +11,7 @@ function newTicket() {
   const title = document.getElementById("title").value;
   const message = document.getElementById("message").value;
   const user = JSON.parse(localStorage.getItem("user"));
-  fetch("http://127.0.0.1:8080/ticket/new-ticket", {
+  authFetch("http://127.0.0.1:8080/ticket/new-ticket", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

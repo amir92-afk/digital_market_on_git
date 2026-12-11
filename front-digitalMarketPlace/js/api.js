@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 import { createProduct, createProductAdmin } from "./cart.js";
 import { checkLoading, checkRoleforCreateproduct } from "./Services.js";
 document.addEventListener("DOMContentLoaded", () => {
@@ -17,42 +18,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const orderIds = urlparams2.get("orderIds");
   const payment = urlparams.get("payment");
   if (payment === "success") {
-    const refId = urlparams.get("ref");
-    // const orderIds = urlparams.get("orderIds");
-    const status = "paid";
-    const total = JSON.parse(localStorage.getItem("total"));
-    const orders = JSON.parse(localStorage.getItem("order"));
-    const user = JSON.parse(localStorage.getItem("user"));
-    fetch("http://127.0.0.1:8080/product/create-order", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        orders: orders,
-        orderIds: orderIds,
-        status: status,
-        total: total,
-        userId: user.id,
-        refId: refId,
-      }),
-    })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        if (data.message === "ok") {
-          localStorage.removeItem("total");
-          localStorage.removeItem("order");
-          user.quantity = "0";
-          localStorage.setItem("user", JSON.stringify(user));
-          if (orderIds) {
-            window.orderIds = orderIds;
-          }
-          document.getElementById("cartCount").textContent = user.quantity;
-          window.history.replaceState({}, "", window.location.pathname);
-        }
-      });
+    localStorage.removeItem("total");
+    localStorage.removeItem("order");
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    if (user) {
+      user.quantity = 0;
+      localStorage.setItem("user", JSON.stringify(user));
+    }
+    const cartCount = document.getElementById("cartCount");
+    if (cartCount) cartCount.textContent = "0";
+    window.history.replaceState({}, "", window.location.pathname);
+  } else if (payment === "failed") {
+    alert("پرداخت ناموفق بود یا توسط درگاه تأیید نشد.");
+    window.history.replaceState({}, "", window.location.pathname);
   }
 
   const loginBtn = document.getElementById("loginBtn");
@@ -94,7 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function main() {
   const currentUser = JSON.parse(localStorage.getItem("user"));
   if (currentUser) {
-    fetch("http://127.0.0.1:8080/product/products", { method: "GET" })
+    authFetch("http://127.0.0.1:8080/product/products", { method: "GET" })
       .then((res) => {
         return res.json();
       })
@@ -143,7 +121,7 @@ function signUp() {
     const name = document.getElementById("regName").value;
     const email = document.getElementById("regEmail").value;
     const password = document.getElementById("regPass").value;
-    fetch("http://127.0.0.1:8080/auth/signup", {
+    authFetch("http://127.0.0.1:8080/auth/signup", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -179,7 +157,7 @@ function login() {
     const email = document.getElementById("loginEmail").value;
     const password = document.getElementById("loginPass").value;
 
-    fetch("http://127.0.0.1:8080/auth/login", {
+    authFetch("http://127.0.0.1:8080/auth/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -203,7 +181,7 @@ function login() {
           document.getElementById("logoutBtnnnn").classList.remove("hidden");
           checkRoleforCreateproduct(data.user);
           if (data.user.role !== "admin") {
-            fetch("http://127.0.0.1:8080/product/products", { method: "GET" })
+            authFetch("http://127.0.0.1:8080/product/products", { method: "GET" })
               .then((res) => res.json())
 
               .then((data) => {
@@ -213,7 +191,7 @@ function login() {
                 });
               });
           } else {
-            fetch("http://127.0.0.1:8080/product/products", { method: "GET" })
+            authFetch("http://127.0.0.1:8080/product/products", { method: "GET" })
               .then((res) => res.json())
 
               .then((data) => {

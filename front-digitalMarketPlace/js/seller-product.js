@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 document.addEventListener("DOMContentLoaded", () => {
   const btn_sales = document.getElementById("sales");
   const btn_wallet = document.getElementById("wallet");
@@ -91,7 +92,7 @@ function createProductSeller(products) {
     btn_Delete.addEventListener("click", () => {
       modalDelete.classList.remove("hidden");
       confirmDeleteBtn.addEventListener("click", () => {
-        fetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`)
+        authFetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`, { method: "DELETE" })
           .then((res) => {
             return res.json();
           })
@@ -123,7 +124,7 @@ function createProductSeller(products) {
 function getProductSeller() {
   const user = JSON.parse(localStorage.getItem("user"));
   const token = JSON.parse(localStorage.getItem("token"));
-  fetch("http://127.0.0.1:8080/product/sellerProduct", {
+  authFetch("http://127.0.0.1:8080/product/sellerProduct", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -181,7 +182,7 @@ function createSellerSales(products) {
 }
 function getSellerSales() {
   const token = JSON.parse(localStorage.getItem("token"));
-  fetch("http://127.0.0.1:8080/product/seller-sales", {
+  authFetch("http://127.0.0.1:8080/product/seller-sales", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token }),
@@ -196,7 +197,7 @@ function getSellerSales() {
 }
 function getbalanceUser() {
   const token = JSON.parse(localStorage.getItem("token"));
-  fetch("http://127.0.0.1:8080/product/user-balance", {
+  authFetch("http://127.0.0.1:8080/product/user-balance", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

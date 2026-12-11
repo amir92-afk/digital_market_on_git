@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 //inside newProduct.html
 const productForm = document.getElementById("productForm");
 if (productForm) {
@@ -21,7 +22,7 @@ if (productForm) {
     formData.append("sellerid", sellerid);
     formData.append("file", document.getElementById("file").files[0]);
 
-    fetch("http://127.0.0.1:8080/product/add-product", {
+    authFetch("http://127.0.0.1:8080/product/add-product", {
       method: "POST",
       body: formData,
     })
@@ -89,7 +90,7 @@ function buyNow() {
   const urlParams = new URLSearchParams(window.location.search);
   const productId = urlParams.get("id");
   if (productId) {
-    fetch(`http://127.0.0.1:8080/product/product/${productId}`, {
+    authFetch(`http://127.0.0.1:8080/product/product/${productId}`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -97,9 +98,9 @@ function buyNow() {
     })
       .then((res) => res.json())
       .then((data) => {
-        var total = JSON.parse(localStorage.getItem("total")) || [];
-        total = data.price;
-        localStorage.setItem("total", JSON.stringify(total));
+        const order = [{ id: data.id, title: data.title, price: data.price, quantity: 1 }];
+        localStorage.setItem("order", JSON.stringify(order));
+        localStorage.setItem("total", JSON.stringify(data.price));
         window.location.href = "checkout.html";
       });
   }
@@ -109,7 +110,7 @@ function productDetail() {
   const urlParams = new URLSearchParams(window.location.search);
   const productId = urlParams.get("id");
   if (productId) {
-    fetch(`http://127.0.0.1:8080/product/product/${productId}`, {
+    authFetch(`http://127.0.0.1:8080/product/product/${productId}`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -137,7 +138,7 @@ function newReview() {
   const product_id = urlparams.get("id");
   const comment = document.getElementById("reviewText").value;
   const rating = document.getElementById("reviewRating").value;
-  fetch("http://127.0.0.1:8080/review/new-review", {
+  authFetch("http://127.0.0.1:8080/review/new-review", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -161,8 +162,8 @@ function getReviews() {
   const urlparams = new URLSearchParams(window.location.search);
   const product_id = urlparams.get("id");
   const currentUser = JSON.parse(localStorage.getItem("user"));
-  if (currentUser.role !== "admin") {
-    fetch(`http://127.0.0.1:8080/review/getReviews/${product_id}`, {
+  if (!currentUser || currentUser.role !== "admin") {
+    authFetch(`http://127.0.0.1:8080/review/getReviews/${product_id}`, {
       method: "GET",
       headers: { "Content-Type": "application/json" },
     })
@@ -171,7 +172,7 @@ function getReviews() {
         createReview(reviews);
       });
   } else {
-    fetch(`http://127.0.0.1:8080/review/getReviewsAdmin/${product_id}`, {
+    authFetch(`http://127.0.0.1:8080/review/getReviewsAdmin/${product_id}`, {
       method: "GET",
       headers: { "Content-Type": "application/json" },
     })
@@ -288,7 +289,7 @@ function createReviewAdmin(Reviews) {
     //Add Event
     save_status_btn.addEventListener("click", () => {
       const statusSelected = select.value;
-      fetch(`http://127.0.0.1:8080/review/updateStatus`, {
+      authFetch(`http://127.0.0.1:8080/review/updateStatus`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -324,7 +325,7 @@ function updateCartCount() {
 function addToCart() {
   const urlparams = new URLSearchParams(window.location.search);
   const product_id = urlparams.get("id");
-  fetch(`http://127.0.0.1:8080/product/product/${product_id}`)
+  authFetch(`http://127.0.0.1:8080/product/product/${product_id}`)
     .then((res) => res.json())
     .then((data) => {
       fixorder(data);

@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 document.addEventListener("DOMContentLoaded", () => {
   main();
   // totalPrice();
@@ -5,19 +6,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const orders = JSON.parse(localStorage.getItem("order")) || [];
     const total = document.getElementById("totalAmount").textContent;
 
-    fetch("http://127.0.0.1:8080/product/payment", {
+    authFetch("http://127.0.0.1:8080/product/payment", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ orders: orders, total: total }),
     })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        // console.log(data);
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok || !data.url) throw new Error(data.error || "شروع پرداخت ناموفق بود");
         window.location.href = data.url;
+      })
+      .catch((error) => {
+        alert(error.message || "خطا در اتصال به درگاه پرداخت");
       });
   });
 });
