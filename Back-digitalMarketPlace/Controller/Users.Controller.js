@@ -1,61 +1,55 @@
 const { User } = require("../Models");
 const { Op } = require("sequelize");
+
 async function getUsers(req, res, next) {
   try {
-    const users = await User.findAll({ where: { role: { [Op.ne]: "admin" } } });
-    if (!users) {
-      throw new Error("users is empty");
-    }
-    res.json(users);
+    const users = await User.findAll({
+      where: { role: { [Op.ne]: "admin" } },
+      attributes: { exclude: ["password"] },
+      order: [["created_at", "DESC"]],
+    });
+    return res.json(users);
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
+
 async function postdeleteUser(req, res, next) {
   try {
-    const user = req.body.user;
-    if (!user) {
-      throw new Error("user is empty");
-    }
-    const delete_user = await User.findByPk(user);
-    const result = await delete_user.destroy();
-    if (!result) {
-      throw new Error("user delete nashod");
-    }
-    console.log(result);
-    res.json({ message: "ok" });
+    const userId = Number(req.body.user);
+    if (!Number.isInteger(userId)) return res.status(400).json({ message: "NOK", error: "Invalid user id" });
+    const user = await User.findByPk(userId);
+    if (!user) return res.status(404).json({ message: "NOK", error: "User not found" });
+    if (user.id === req.user.id || user.role === "admin") return res.status(403).json({ message: "NOK", error: "This account cannot be deleted here" });
+    await user.destroy();
+    return res.json({ message: "ok" });
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
+
 async function getUserById(req, res, next) {
   try {
-    const userId = req.params.id;
-    const user = await User.findByPk(userId);
-    if (!user) {
-      throw new Error("user not found");
-    }
-    res.json(user);
+    const user = await User.findByPk(req.params.id, { attributes: { exclude: ["password"] } });
+    if (!user) return res.status(404).json({ message: "NOK", error: "User not found" });
+    return res.json(user);
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
+
 async function getEditRole(req, res, next) {
   try {
-    const userId = req.params.id;
-    const newRole = req.body.role;
-
-    const oldUser = await User.findByPk(userId);
-    console.log(oldUser);
-
-    const result = await oldUser.update({ role: newRole });
-
-    if (!result) {
-      throw new Error("update failed");
-    }
-    res.json({ message: "ok" });
+    const { role } = req.body;
+    if (!["user", "seller"].includes(role)) return res.status(400).json({ message: "NOK", error: "Invalid role" });
+    const user = await User.findByPk(req.params.id);
+    if (!user) return res.status(404).json({ message: "NOK", error: "User not found" });
+    if (user.role === "admin") return res.status(403).json({ message: "NOK", error: "Admin role cannot be changed here" });
+    await user.update({ role });
+    return res.json({ message: "ok" });
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
+
 module.exports = { getUsers, postdeleteUser, getUserById, getEditRole };
