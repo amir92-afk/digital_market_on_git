@@ -158,16 +158,14 @@ async function checkpayment(req, res, next) {
 }
 async function postCreateOrder(req, res, next) {
   try {
-    const { orders, status, userId, total, refId, orderIds } = req.body;
+    const { orders, total, refId, orderIds } = req.body;
 
     // بررسی وجود داده‌های ضروری
     if (!orders || !Array.isArray(orders) || orders.length === 0) {
       return res.status(400).json({ message: "سبد خرید خالی یا نامعتبر است" });
     }
-    if (!userId || !status) {
-      return res
-        .status(400)
-        .json({ message: "اطلاعات کاربر یا وضعیت سفارش موجود نیست" });
+    if (!req.user || !Number.isFinite(Number(total)) || Number(total) <= 0) {
+      return res.status(400).json({ message: "اطلاعات سفارش نامعتبر است" });
     }
 
     // حلقه صحیح با for...of
@@ -176,7 +174,7 @@ async function postCreateOrder(req, res, next) {
         status: "paid",
         amount: total,
         payment_ref: refId || null,
-        buyer_id: userId,
+        buyer_id: req.user.id,
         product_id: item.id,
       };
       await Order.create(newOrder);
@@ -326,7 +324,7 @@ async function postProductSeller(req, res, next) {
   try {
     const currentUser = req.user;
     const products = await Product.findAll({
-      where: { seller_id: currentUser.userId, deleted_at: null },
+      where: { seller_id: currentUser.id, deleted_at: null },
     });
     if (!products) {
       throw new Error("products is empty");
