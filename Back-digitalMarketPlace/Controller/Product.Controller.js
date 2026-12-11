@@ -80,12 +80,17 @@ async function doPayment(req, res, next) {
     const requested = req.body.orders;
     if (!Array.isArray(requested) || requested.length === 0 || requested.length > 50) return res.status(400).json({ message: "NOK", error: "Invalid cart" });
     const productIds = requested.map((item) => Number(item && item.id));
-    if (productIds.some((id) => !Number.isSafeInteger(id) || id <= 0) || new Set(productIds).size !== productIds.length) {
-      return res.status(400).json({ message: "NOK", error: "Invalid or duplicate products" });
+    const quantities = new Map(requested.map((item) => [Number(item.id), item.quantity === undefined ? 1 : Number(item.quantity)]));
+    if (
+      productIds.some((id) => !Number.isSafeInteger(id) || id <= 0) ||
+      new Set(productIds).size !== productIds.length ||
+      [...quantities.values()].some((quantity) => !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 50)
+    ) {
+      return res.status(400).json({ message: "NOK", error: "Invalid products or quantities" });
     }
     const products = await Product.findAll({ where: { id: { [Op.in]: productIds }, status: "active", deletedAt: null } });
     if (products.length !== productIds.length) return res.status(400).json({ message: "NOK", error: "One or more products are unavailable" });
-    const total = products.reduce((sum, product) => sum + Number(product.price), 0);
+    const total = products.reduce((sum, product) => sum + Number(product.price) * quantities.get(product.id), 0);
     if (!Number.isSafeInteger(total) || total <= 0) return res.status(400).json({ message: "NOK", error: "Invalid payment amount" });
 
     const payment = await zarinapl.PaymentRequest({
@@ -97,7 +102,7 @@ async function doPayment(req, res, next) {
       return res.status(502).json({ message: "NOK", error: "Payment gateway did not create a valid request" });
     }
     await Order.bulkCreate(products.map((product) => ({
-      status: "pending", amount: Number(product.price), payment_ref: payment.authority,
+      status: "pending", amount: Number(product.price) * quantities.get(product.id), payment_ref: payment.authority,
       buyer_id: req.user.id, product_id: product.id,
     })));
     return res.json({ url: payment.url });
