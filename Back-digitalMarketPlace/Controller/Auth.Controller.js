@@ -2,60 +2,59 @@ const { User } = require("../Models");
 const { validationResult } = require("express-validator");
 const bcrypt = require("bcryptjs");
 const JWT = require("jsonwebtoken");
+const { getJwtSecret } = require("../middleware/auth");
+
 async function postSignup(req, res, next) {
   try {
-    const error = validationResult(req);
-    if (!error.isEmpty()) {
-      return res.status(422).json({
-        message: "NOK",
-        err: "Validation faild, your entered data is invalid",
-        errors: error.array(),
-      });
-    }
-    const { name, email, password } = req.body;
-    const HashedPassword = await bcrypt.hash(password, 10);
-    newUser = {
-      name: name,
-      email: email,
-      password: HashedPassword,
-    };
-    const result = await User.create(newUser);
-    res.json({ ...result.toJSON(), message: "ok" });
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(422).json({ message: "NOK", errors: errors.array() });
+
+    const name = String(req.body.name || "").trim();
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const password = req.body.password;
+
+    const existingUser = await User.findOne({ where: { email } });
+    if (existingUser) return res.status(409).json({ message: "NOK", error: "Email is already registered" });
+
+    const hashedPassword = await bcrypt.hash(password, 12);
+    const user = await User.create({ name, email, password: hashedPassword, role: "user" });
+    return res.status(201).json({
+      message: "ok",
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+    });
   } catch (error) {
-    console.log(error);
+    if (error.name === "SequelizeUniqueConstraintError") return res.status(409).json({ message: "NOK", error: "Email is already registered" });
+    next(error);
   }
 }
+
 async function postLogin(req, res, next) {
   try {
-    const error = validationResult(req);
-    if (!error.isEmpty()) {
-      return res.status(422).json({
-        message: "NOK",
-        err: "Validation faild, your entered data is invalid",
-        errors: error.array(),
-      });
-    }
-    const { email, password } = req.body;
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(422).json({ message: "NOK", errors: errors.array() });
+
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const { password } = req.body;
     const user = await User.findOne({ where: { email } });
-    if (!user.toJSON()) {
-      throw new Error("User not Found ");
-    }
-    const isEqual = await bcrypt.compare(password, user.password);
-    if (!isEqual) {
-      throw new Error("inCorrect password");
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ message: "NOK", error: "Invalid email or password" });
     }
 
     const token = JWT.sign(
-      { email: user.email, userId: user.id.toString() },
-      "amirhoseinInthehouse",
-      { expiresIn: "10h" },
+      { userId: String(user.id) },
+      getJwtSecret(),
+      { algorithm: "HS256", expiresIn: "2h", issuer: "digital-marketplace", audience: "digital-marketplace-client" },
     );
-    res.json({ user, message: "ok", token });
+
+    return res.json({
+      message: "ok",
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      token,
+      expiresIn: 7200,
+    });
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
-module.exports = {
-  postSignup,
-  postLogin,
-};
+
+module.exports = { postSignup, postLogin };
