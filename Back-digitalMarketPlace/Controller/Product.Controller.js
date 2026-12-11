@@ -1,418 +1,280 @@
-const { Product, User, Order } = require("../Models");
+const { Product, User, Order, sequelize } = require("../Models");
 const path = require("path");
 const { Op } = require("sequelize");
-
-const { validationResult } = require("express-validator");
 const ZarinpalCheckout = require("zarinpal-checkout");
+
 const zarinapl = ZarinpalCheckout.create(
-  "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
-  true,
+  process.env.ZARINPAL_MERCHANT_ID || "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+  process.env.NODE_ENV !== "production",
 );
+const FRONTEND_URL = (process.env.FRONTEND_URL || "http://localhost:1234").replace(/\/+$/, "");
+const BACKEND_URL = (process.env.BACKEND_URL || "http://127.0.0.1:8080").replace(/\/+$/, "");
+
+function safeUploadPath(filePath) {
+  const normalized = String(filePath || "").replace(/^uploads[\\/]+uploads[\\/]+/, "uploads/");
+  const root = path.resolve(__dirname, "..", "uploads") + path.sep;
+  const fullPath = path.resolve(__dirname, "..", normalized);
+  return fullPath.startsWith(root) ? fullPath : null;
+}
+
 async function createProduct(req, res, next) {
   try {
     const { title, description, price, category } = req.body;
     if (!req.file) return res.status(400).json({ message: "NOK", error: "Product file is required" });
-    const file_path = req.file.path;
-    const file_size = req.file.size;
-    const newProduct = {
-      title,
-      description,
-      price,
-      category,
-      seller_id: req.user.id,
-      file_path,
-      file_size,
-    };
-    const result = await Product.create(newProduct);
-    if (result) {
-      res.json({ message: "ok" });
-    }
-  } catch (error) {
-    console.log(error);
-  }
+    const parsedPrice = Number(price);
+    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    const result = await Product.create({
+      title: String(title).trim(), description, price: parsedPrice, category,
+      seller_id: req.user.id, file_path: req.file.path, file_size: String(req.file.size),
+    });
+    return res.status(201).json({ message: "ok", id: result.id });
+  } catch (error) { next(error); }
 }
+
 async function getAllProducts(req, res, next) {
   try {
-    const products = await Product.findAll({
-      where: { deletedAt: null, status: "active" },
-      raw: true,
-    });
-    if (!products) {
-      throw new Error("there is no products");
-    }
-    res.json(products);
-  } catch (error) {
-    console.log(error);
-  }
+    const products = await Product.findAll({ where: { deletedAt: null, status: "active" }, raw: true });
+    return res.json(products);
+  } catch (error) { next(error); }
 }
-async function getProductById(req, res, bext) {
-  try {
-    const productId = req.params.id;
-    const product = await Product.findByPk(productId, {
-      where: { deletedAt: null },
-      include: [
-        {
-          model: User,
-          as: "seller",
-          attributes: ["id", "name"],
-        },
-      ],
-    });
-    if (!product) {
-      throw new Error("product not Found");
-    }
-    // console.log(product.get({ plain: true }));
 
-    res.json(product.get({ plain: true }));
-  } catch (error) {
-    console.log(error);
-  }
+async function getProductById(req, res, next) {
+  try {
+    const product = await Product.findOne({
+      where: { id: req.params.id, deletedAt: null },
+      include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
+    });
+    if (!product) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    return res.json(product.get({ plain: true }));
+  } catch (error) { next(error); }
 }
+
 async function postEditProduct(req, res, next) {
   try {
     const { id, title, price, description, category } = req.body;
-    const file = req.file;
-
     const product = await Product.findByPk(id);
-
-    if (!product || product.deleted_at) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    if (!product || product.deletedAt) return res.status(404).json({ message: "NOK", error: "Product not found" });
     if (req.user.role !== "admin" && String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
-
-    const result = await product.update({
-      title,
-      price,
-      description,
-      category,
-    });
-    if (!result) {
-      throw new Error("update faild");
-    }
-    res.json({ message: "ok" });
-  } catch (error) {
-    console.log(error);
-  }
+    const parsedPrice = Number(price);
+    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    const changes = { title: String(title).trim(), price: parsedPrice, description, category };
+    if (req.file) { changes.file_path = req.file.path; changes.file_size = String(req.file.size); }
+    await product.update(changes);
+    return res.json({ message: "ok" });
+  } catch (error) { next(error); }
 }
+
 async function deleteProduct(req, res, next) {
   try {
-    const prodId = req.params.id;
-    const product = await Product.findByPk(prodId);
-    if (!product) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    const product = await Product.findByPk(req.params.id);
+    if (!product || product.deletedAt) return res.status(404).json({ message: "NOK", error: "Product not found" });
     if (req.user.role !== "admin" && String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
-    // await Order.destroy({ where: { product_id: prodId } });
-    const result = await product.update({ deletedAt: new Date() });
-    if (!result) {
-      throw new Error("delete failed");
-    }
-    res.json({ message: "ok" });
-  } catch (error) {
-    console.log(error);
-  }
+    await product.update({ deletedAt: new Date() });
+    return res.json({ message: "ok" });
+  } catch (error) { next(error); }
 }
+
+// Recalculate prices from database records. Never trust client-provided totals or prices.
 async function doPayment(req, res, next) {
   try {
-    const totalprice = parseInt(req.body.total);
-    const orders = req.body.orders;
-    var check_price = 0;
-    orders.forEach((order) => {
-      check_price = check_price + parseInt(order.price);
-    });
-    if (check_price === totalprice) {
-      var orderIds = [];
-      orders.forEach((item) => {
-        orderIds.push(item.id);
-      });
-      zarinapl
-        .PaymentRequest({
-          Amount: totalprice,
-          CallbackURL: `http://127.0.0.1:8080/product/checkpayment?total=${totalprice}&orderIds=${orderIds}`,
-          Description: "تسته فقط نترس",
-          Email: "amirparsa093@gmail.com",
-          Mobile: "09302767648",
-        })
-        .then((result) => {
-          res.json({ url: result.url });
-        });
+    const requested = req.body.orders;
+    if (!Array.isArray(requested) || requested.length === 0 || requested.length > 50) return res.status(400).json({ message: "NOK", error: "Invalid cart" });
+    const productIds = requested.map((item) => Number(item && item.id));
+    if (productIds.some((id) => !Number.isSafeInteger(id) || id <= 0) || new Set(productIds).size !== productIds.length) {
+      return res.status(400).json({ message: "NOK", error: "Invalid or duplicate products" });
     }
-  } catch (error) {
-    console.log(error);
-  }
+    const products = await Product.findAll({ where: { id: { [Op.in]: productIds }, status: "active", deletedAt: null } });
+    if (products.length !== productIds.length) return res.status(400).json({ message: "NOK", error: "One or more products are unavailable" });
+    const total = products.reduce((sum, product) => sum + Number(product.price), 0);
+    if (!Number.isSafeInteger(total) || total <= 0) return res.status(400).json({ message: "NOK", error: "Invalid payment amount" });
+
+    const payment = await zarinapl.PaymentRequest({
+      Amount: total,
+      CallbackURL: BACKEND_URL + "/product/checkpayment",
+      Description: "خرید محصول دیجیتال",
+    });
+    if (!payment || Number(payment.status) !== 100 || !payment.authority || !payment.url) {
+      return res.status(502).json({ message: "NOK", error: "Payment gateway did not create a valid request" });
+    }
+    await Order.bulkCreate(products.map((product) => ({
+      status: "pending", amount: Number(product.price), payment_ref: payment.authority,
+      buyer_id: req.user.id, product_id: product.id,
+    })));
+    return res.json({ url: payment.url });
+  } catch (error) { next(error); }
 }
+
 async function checkpayment(req, res, next) {
   try {
-    const totalprice = parseInt(req.query.total);
     const { Authority, Status } = req.query;
-    const orderIds = req.query.orderIds;
-    const payres = await zarinapl.PaymentVerification({
-      Amount: totalprice,
-      Authority: Authority,
+    if (!Authority) return res.redirect(FRONTEND_URL + "/?payment=failed");
+    const existingOrders = await Order.findAll({ where: { payment_ref: Authority } });
+    if (existingOrders.length === 0) return res.redirect(FRONTEND_URL + "/?payment=failed");
+    if (existingOrders.every((order) => order.status === "paid")) {
+      return res.redirect(FRONTEND_URL + "/?payment=success&ref=" + encodeURIComponent(existingOrders[0].payment_ref));
+    }
+    if (Status !== "OK" || existingOrders.some((order) => order.status !== "pending")) {
+      await Order.update({ status: "failed" }, { where: { payment_ref: Authority, status: "pending" } });
+      return res.redirect(FRONTEND_URL + "/?payment=failed");
+    }
+    const amount = existingOrders.reduce((sum, order) => sum + Number(order.amount), 0);
+    const verification = await zarinapl.PaymentVerification({ Amount: amount, Authority });
+    if (!verification || Number(verification.status) !== 100) {
+      await Order.update({ status: "failed" }, { where: { payment_ref: Authority, status: "pending" } });
+      return res.redirect(FRONTEND_URL + "/?payment=failed");
+    }
+    await sequelize.transaction(async (transaction) => {
+      await Order.update(
+        { status: "paid", payment_ref: String(verification.refId || Authority) },
+        { where: { payment_ref: Authority, status: "pending" }, transaction },
+      );
     });
-    if (!payres.status == 100) {
-      throw new Error("not paid");
-    }
-    res.redirect(
-      `http://localhost:1234?payment=success&ref=${payres.refId}&status=${Status}&orderIds=${orderIds}`,
-    );
-  } catch (error) {
-    console.log(error);
-  }
+    return res.redirect(FRONTEND_URL + "/?payment=success&ref=" + encodeURIComponent(verification.refId || Authority));
+  } catch (error) { next(error); }
 }
-async function postCreateOrder(req, res, next) {
-  try {
-    const { orders, total, refId, orderIds } = req.body;
 
-    // بررسی وجود داده‌های ضروری
-    if (!orders || !Array.isArray(orders) || orders.length === 0) {
-      return res.status(400).json({ message: "سبد خرید خالی یا نامعتبر است" });
-    }
-    if (!req.user || !Number.isFinite(Number(total)) || Number(total) <= 0) {
-      return res.status(400).json({ message: "اطلاعات سفارش نامعتبر است" });
-    }
-
-    // حلقه صحیح با for...of
-    for (const item of orders) {
-      const newOrder = {
-        status: "paid",
-        amount: total,
-        payment_ref: refId || null,
-        buyer_id: req.user.id,
-        product_id: item.id,
-      };
-      await Order.create(newOrder);
-    }
-
-    res.json({ message: "ok", orderIds });
-  } catch (error) {
-    console.error("خطا در ایجاد سفارش:", error);
-    res.status(500).json({ message: "خطای داخلی سرور", error: error.message });
-  }
+// Paid orders can only be created by the verified gateway callback above.
+async function postCreateOrder(req, res) {
+  return res.status(410).json({ message: "NOK", error: "Orders are created only after verified gateway payment" });
 }
+
 async function download(req, res, next) {
   try {
-    const orderId = req.params.orderId;
     const order = await Order.findOne({
-      where: { product_id: orderId, buyer_id: req.user.id, status: "paid" },
+      where: { product_id: req.params.orderId, buyer_id: req.user.id, status: "paid" },
       include: [{ model: Product, as: "product" }],
     });
-    if (!order) return res.status(403).send("دسترسی ندارید");
-
-    let filePath = order.product.file_path;
-    filePath = filePath.replace(/^uploads[\\/]uploads[\\/]/, "uploads/");
-
-    // ساخت مسیر کامل
-    const fullPath = path.join(__dirname, "..", filePath);
-    res.download(fullPath, order.product.title + path.extname(fullPath));
-  } catch (err) {
-    res.status(401).send("لینک نامعتبر است");
-  }
+    if (!order || !order.product) return res.status(403).json({ message: "forbidden" });
+    const fullPath = safeUploadPath(order.product.file_path);
+    if (!fullPath) return res.status(403).json({ message: "forbidden" });
+    return res.download(fullPath, order.product.title + path.extname(fullPath));
+  } catch (error) { next(error); }
 }
+
 async function getDownload(req, res, next) {
-  const { orderIds } = req.body;
-  if (!Array.isArray(orderIds) || orderIds.length > 100) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
-  const ord = await Order.findAll({
-    where: {
-      buyer_id: req.user.id,
-      status: "paid",
-      product_id: { [Op.in]: orderIds },
-    },
-    include: [{ model: Product, as: "product" }],
-  });
-  const orders = ord.map((order) => order.get({ plain: true }));
-  res.json(orders);
+  try {
+    const { orderIds } = req.body;
+    if (!Array.isArray(orderIds) || orderIds.length === 0 || orderIds.length > 100) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
+    const ids = orderIds.map(Number);
+    if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
+    const orders = await Order.findAll({
+      where: { buyer_id: req.user.id, status: "paid", product_id: { [Op.in]: ids } },
+      include: [{ model: Product, as: "product" }],
+    });
+    return res.json(orders.map((order) => order.get({ plain: true })));
+  } catch (error) { next(error); }
 }
+
 async function checkOrder(req, res, next) {
   try {
-    var list = [];
     const { orderIds } = req.body;
-    if (!Array.isArray(orderIds) || orderIds.length > 100) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
+    if (!Array.isArray(orderIds) || orderIds.length === 0 || orderIds.length > 100) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
+    const ids = orderIds.map(Number);
+    if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
     const orders = await Order.findAll({
-      where: { buyer_id: req.user.id, status: "paid" },
-      raw: true,
+      where: { buyer_id: req.user.id, status: "paid", product_id: { [Op.in]: ids] },
+      attributes: ["product_id"], raw: true,
     });
-    const unauthorized = orderIds.some((id) => {
-      const order = orders.find((o) => String(o.product_id) === String(id));
-      return !order || String(order.buyer_id) !== String(req.user.id);
-    });
-
-    if (unauthorized) {
-      res.json({ message: "nok" });
-    } else {
-      res.json({ message: "ok" });
-    }
-  } catch (error) {
-    console.log(error);
-  }
+    const ownedIds = new Set(orders.map((order) => Number(order.product_id)));
+    return res.json({ message: ids.every((id) => ownedIds.has(id)) ? "ok" : "nok" });
+  } catch (error) { next(error); }
 }
+
 async function getSellerProduct(req, res, next) {
   try {
-    const userId = req.user.id;
-    const sellerProducts = await Product.findAll({
-      where: {
-        seller_id: userId,
-        deleted_at: null,
-      },
-    });
-    if (sellerProducts) {
-      res.json(sellerProducts);
-    }
-  } catch (error) {
-    console.log(error);
-  }
+    const products = await Product.findAll({ where: { seller_id: req.user.id, deletedAt: null } });
+    return res.json(products);
+  } catch (error) { next(error); }
 }
+
 async function postProductAdmin(req, res, next) {
   try {
     const products = await Product.findAll({
-      where: {
-        status: "pending",
-      },
-      include: [{ model: User, as: "seller" }],
+      where: { status: "pending", deletedAt: null },
+      include: [{ model: User, as: "seller", attributes: ["id", "name", "email"] }],
     });
-    if (!products) {
-      throw new Error("not found");
-    }
-    const final = products.map((prod) => prod.get({ plain: true }));
-    res.json(final);
-  } catch (error) {
-    console.log(error);
-  }
+    return res.json(products.map((product) => product.get({ plain: true })));
+  } catch (error) { next(error); }
 }
+
 async function updateStatusAdmin(req, res, next) {
   try {
     const { id, status } = req.body;
+    if (!Number.isSafeInteger(Number(id)) || !["active", "inactive", "pending"].includes(status)) return res.status(400).json({ message: "NOK", error: "Invalid product status data" });
     const product = await Product.findByPk(id);
-    if (!product) return res.status(404).json({ message: "NOK", error: "Product not found" });
-    if (!["active", "inactive", "pending"].includes(status)) return res.status(400).json({ message: "NOK", error: "Invalid status" });
-    const result = await product.update({ status });
-    if (!result) {
-      throw new Error("faild update status");
-    }
-
-    res.json({ message: "ok" });
-  } catch (error) {
-    console.log(error);
-  }
+    if (!product || product.deletedAt) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    await product.update({ status });
+    return res.json({ message: "ok" });
+  } catch (error) { next(error); }
 }
+
 async function getAllProductAdmin(req, res, next) {
   try {
     const products = await Product.findAll({
-      where: { deleted_at: null },
-      include: [{ model: User, as: "seller" }],
+      where: { deletedAt: null },
+      include: [{ model: User, as: "seller", attributes: ["id", "name", "email"] }],
     });
-    if (!products) {
-      throw new Error("products is empty");
-    }
-    const final = products.map((prod) => prod.get({ plain: true }));
-    res.json(final);
-  } catch (error) {
-    console.log(error);
-  }
+    return res.json(products.map((product) => product.get({ plain: true })));
+  } catch (error) { next(error); }
 }
+
 async function getProdInactive(req, res, next) {
   try {
-    const prodId = req.params.prodId;
-    const product = await Product.findByPk(prodId);
-    if (!product) return res.status(404).json({ message: "NOK", error: "Product not found" });
-    const result = await product.update({ status: "inactive" });
-    if (!result) {
-      throw new Error("update failed");
-    }
-    res.json({ message: "ok" });
-  } catch (error) {
-    console.log(error);
-  }
+    const product = await Product.findByPk(req.params.prodId);
+    if (!product || product.deletedAt) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    await product.update({ status: "inactive" });
+    return res.json({ message: "ok" });
+  } catch (error) { next(error); }
 }
+
 async function postProductSeller(req, res, next) {
-  try {
-    const currentUser = req.user;
-    const products = await Product.findAll({
-      where: { seller_id: currentUser.id, deleted_at: null },
-    });
-    if (!products) {
-      throw new Error("products is empty");
-    }
-    res.json(products);
-  } catch (error) {
-    console.log(error);
-  }
+  return getSellerProduct(req, res, next);
 }
+
 async function postEditProductSeller(req, res, next) {
   try {
     const { id, title, price, description, category } = req.body;
-    const file = req.file;
-
     const product = await Product.findByPk(id);
-
-    if (!product || product.deleted_at) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    if (!product || product.deletedAt) return res.status(404).json({ message: "NOK", error: "Product not found" });
     if (String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
-
-    const result = await product.update({
-      title,
-      price,
-      description,
-      category,
-      status: "pending",
-    });
-    if (!result) {
-      throw new Error("update faild");
-    }
-    res.json({ message: "ok" });
-  } catch (error) {
-    console.log(error);
-  }
+    const parsedPrice = Number(price);
+    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    const changes = { title: String(title).trim(), price: parsedPrice, description, category, status: "pending" };
+    if (req.file) { changes.file_path = req.file.path; changes.file_size = String(req.file.size); }
+    await product.update(changes);
+    return res.json({ message: "ok" });
+  } catch (error) { next(error); }
 }
+
 async function postSellerSales(req, res, next) {
   try {
-    const userId = req.user.id;
-    const products = await Product.findAll({ where: { seller_id: userId } });
-    const productsId = products.map((p) => p.id);
+    const products = await Product.findAll({ where: { seller_id: req.user.id }, attributes: ["id"] });
+    const productIds = products.map((product) => product.id);
+    if (productIds.length === 0) return res.json([]);
     const sales = await Order.findAll({
-      where: { product_id: { [Op.in]: productsId } },
+      where: { product_id: { [Op.in]: productIds }, status: "paid" },
       include: [
         { model: Product, as: "product", attributes: ["id", "title", "price"] },
         { model: User, as: "buyer", attributes: ["id", "name"] },
       ],
     });
-    if (!sales) {
-      throw new Error("sales is empty");
-    }
-    var totalBalance = 0;
-    sales.forEach((item) => {
-      totalBalance = totalBalance + parseInt(item.product.price);
-    });
-    const user = await User.findByPk(userId);
-    const result = await user.update({ balance: totalBalance });
-    res.json(sales);
-  } catch (error) {
-    console.log(error);
-  }
+    const totalBalance = sales.reduce((sum, order) => sum + Number(order.amount), 0);
+    await User.update({ balance: totalBalance }, { where: { id: req.user.id } });
+    return res.json(sales);
+  } catch (error) { next(error); }
 }
+
 async function postSellerBalance(req, res, next) {
   try {
-    const userId = req.user.id;
-    const user = await User.findByPk(userId);
-    res.json(user.balance);
-  } catch (error) {
-    console.log(error);
-  }
+    const user = await User.findByPk(req.user.id, { attributes: ["balance"] });
+    if (!user) return res.status(404).json({ message: "NOK", error: "User not found" });
+    return res.json(user.balance);
+  } catch (error) { next(error); }
 }
+
 module.exports = {
-  createProduct,
-  getAllProducts,
-  getProductById,
-  postEditProduct,
-  deleteProduct,
-  doPayment,
-  checkpayment,
-  postCreateOrder,
-  getDownload,
-  download,
-  checkOrder,
-  getSellerProduct,
-  postProductAdmin,
-  updateStatusAdmin,
-  getAllProductAdmin,
-  getProdInactive,
-  postProductSeller,
-  postEditProductSeller,
-  postSellerSales,
-  postSellerBalance,
+  createProduct, getAllProducts, getProductById, postEditProduct, deleteProduct,
+  doPayment, checkpayment, postCreateOrder, getDownload, download, checkOrder,
+  getSellerProduct, postProductAdmin, updateStatusAdmin, getAllProductAdmin,
+  getProdInactive, postProductSeller, postEditProductSeller, postSellerSales, postSellerBalance,
 };
