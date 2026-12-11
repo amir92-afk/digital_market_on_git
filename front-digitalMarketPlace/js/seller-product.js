@@ -92,7 +92,7 @@ function createProductSeller(products) {
     btn_Delete.addEventListener("click", () => {
       modalDelete.classList.remove("hidden");
       confirmDeleteBtn.addEventListener("click", () => {
-        authFetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`)
+        authFetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`, { method: "DELETE" })
           .then((res) => {
             return res.json();
           })
