@@ -11,18 +11,41 @@ const productRoute = require("./Route/Product.Route");
 const reviewRoute = require("./Route/Review.Route");
 const ticketRoute = require("./Route/ticket.Route");
 
-if (process.env.NODE_ENV === "production" && !process.env.ZARINPAL_MERCHANT_ID) {
-  throw new Error("ZARINPAL_MERCHANT_ID must be configured in production.");
+const isProduction = process.env.NODE_ENV === "production";
+const jwtSecret = process.env.JWT_SECRET || "";
+
+if (jwtSecret.length < 32 || jwtSecret === "generated_by_setup_script") {
+  throw new Error("JWT_SECRET must be a unique random value of at least 32 characters.");
 }
 
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  throw new Error("JWT_SECRET is missing or too short. Set a random secret of at least 32 characters.");
+const merchantId = process.env.ZARINPAL_MERCHANT_ID || "";
+if (isProduction && (!merchantId || merchantId.startsWith("replace_with_"))) {
+  throw new Error("A real ZARINPAL_MERCHANT_ID must be configured in production.");
 }
 
-const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:1234,http://127.0.0.1:1234").split(",").map((origin) => origin.trim()).filter(Boolean);
+const backendUrl = process.env.BACKEND_URL || "http://127.0.0.1:8080";
+const frontendUrl = process.env.FRONTEND_URL || "http://localhost:1234";
+const configuredOrigins = process.env.CORS_ORIGINS || "";
+
+if (isProduction) {
+  if (!configuredOrigins.trim()) {
+    throw new Error("CORS_ORIGINS must explicitly list the production frontend origin(s).");
+  }
+  for (const [key, value] of [["BACKEND_URL", backendUrl], ["FRONTEND_URL", frontendUrl]]) {
+    if (new URL(value).protocol !== "https:") {
+      throw new Error(`${key} must use HTTPS in production.`);
+    }
+  }
+}
+
+const allowedOrigins = (configuredOrigins || "http://localhost:1234,http://127.0.0.1:1234")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ""))) return callback(null, true);
     return callback(new Error("Origin is not allowed by CORS"));
   },
   credentials: true,
@@ -42,7 +65,7 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   return res.status(err.status || 500).json({
     message: "NOK",
-    error: process.env.NODE_ENV === "production" ? "Internal server error" : err.message,
+    error: isProduction ? "Internal server error" : err.message,
   });
 });
 
