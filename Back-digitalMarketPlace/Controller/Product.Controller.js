@@ -185,6 +185,24 @@ async function checkOrder(req, res, next) {
   } catch (error) { next(error); }
 }
 
+async function getMyOrders(req, res, next) {
+  try {
+    const orders = await Order.findAll({
+      where: { buyer_id: req.user.id, status: "paid" },
+      attributes: ["id", "product_id", "createdAt"],
+      include: [{
+        model: Product,
+        as: "product",
+        attributes: ["id", "title", "file_size", "createdAt"],
+      }],
+      order: [["createdAt", "DESC"]],
+    });
+    return res.json(orders);
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function getSellerProduct(req, res, next) {
   try {
     const products = await Product.findAll({ where: { seller_id: req.user.id, deletedAt: null } });
@@ -280,6 +298,6 @@ async function postSellerBalance(req, res, next) {
 module.exports = {
   createProduct, getAllProducts, getProductById, postEditProduct, deleteProduct,
   doPayment, checkpayment, postCreateOrder, getDownload, download, checkOrder,
-  getSellerProduct, postProductAdmin, updateStatusAdmin, getAllProductAdmin,
+  getSellerProduct, getMyOrders, postProductAdmin, updateStatusAdmin, getAllProductAdmin,
   getProdInactive, postProductSeller, postEditProductSeller, postSellerSales, postSellerBalance,
 };
