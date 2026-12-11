@@ -11,6 +11,10 @@ const productRoute = require("./Route/Product.Route");
 const reviewRoute = require("./Route/Review.Route");
 const ticketRoute = require("./Route/ticket.Route");
 
+if (process.env.NODE_ENV === "production" && !process.env.ZARINPAL_MERCHANT_ID) {
+  throw new Error("ZARINPAL_MERCHANT_ID must be configured in production.");
+}
+
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   throw new Error("JWT_SECRET is missing or too short. Set a random secret of at least 32 characters.");
 }
