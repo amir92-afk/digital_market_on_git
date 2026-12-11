@@ -10,6 +10,7 @@ async function initDatabase() {
     console.log("✅ All Models were sync");
   } catch (error) {
     console.error("❌ error on connection to db:", error);
+    throw error;
   }
 }
 module.exports = { initDatabase };
