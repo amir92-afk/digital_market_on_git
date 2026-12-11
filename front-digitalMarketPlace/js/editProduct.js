@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 document.addEventListener("DOMContentLoaded", () => {
   getEditProduct();
   document.getElementById("editForm").addEventListener("submit", (e) => {
@@ -15,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function getEditProduct() {
   const urlParams = new URLSearchParams(window.location.search);
   const productId = urlParams.get("id");
-  fetch(`http://127.0.0.1:8080/product/product/${productId}`, {
+  authFetch(`http://127.0.0.1:8080/product/product/${productId}`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
@@ -55,7 +56,7 @@ function postEditProduct() {
   formData.append("description", description);
   formData.append("id", id);
   formData.append("file", document.getElementById("file").files[0]);
-  fetch("http://127.0.0.1:8080/product/edit-product", {
+  authFetch("http://127.0.0.1:8080/product/edit-product", {
     method: "POST",
     body: formData,
   })
@@ -87,7 +88,7 @@ function postEditProductSeller() {
   formData.append("description", description);
   formData.append("id", id);
   formData.append("file", document.getElementById("file").files[0]);
-  fetch("http://127.0.0.1:8080/product/edit-product-seller", {
+  authFetch("http://127.0.0.1:8080/product/edit-product-seller", {
     method: "POST",
     body: formData,
   })
