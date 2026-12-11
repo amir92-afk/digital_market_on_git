@@ -78,7 +78,7 @@ async function deleteProduct(req, res, next) {
 async function doPayment(req, res, next) {
   try {
     const requested = req.body.orders;
-    if (!Array.isArray(requested) || requested.length === 0 || requested.length > 50) return res.status(400).json({ message: "NOK", error: "Invalid cart" });
+    if (!Array.isArray(requested) || requested.length === 0 || requested.length > 50 || requested.some((item) => !item || typeof item !== "object")) return res.status(400).json({ message: "NOK", error: "Invalid cart" });
     const productIds = requested.map((item) => Number(item && item.id));
     const quantities = new Map(requested.map((item) => [Number(item.id), item.quantity === undefined ? 1 : Number(item.quantity)]));
     if (
