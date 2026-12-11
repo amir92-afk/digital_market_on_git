@@ -322,7 +322,7 @@ function allusers(users) {
     btn_edit_role.style.marginRight = "5px";
     //Add event
     btn_delete_user.addEventListener("click", () => {
-      deleteUser(btn_edit_role.getAttribute("id"));
+      deleteUser(user.id);
     });
     btn_edit_role.addEventListener("click", () => {
       document.getElementById("roleModal").classList.remove("hidden");
