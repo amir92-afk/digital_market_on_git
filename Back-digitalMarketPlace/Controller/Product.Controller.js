@@ -1,7 +1,7 @@
 const { Product, User, Order } = require("../Models");
 const path = require("path");
 const { Op } = require("sequelize");
-const JWT = require("jsonwebtoken");
+
 const { validationResult } = require("express-validator");
 const ZarinpalCheckout = require("zarinpal-checkout");
 const zarinapl = ZarinpalCheckout.create(
@@ -10,7 +10,8 @@ const zarinapl = ZarinpalCheckout.create(
 );
 async function createProduct(req, res, next) {
   try {
-    const { title, description, price, category, sellerid } = req.body;
+    const { title, description, price, category } = req.body;
+    if (!req.file) return res.status(400).json({ message: "NOK", error: "Product file is required" });
     const file_path = req.file.path;
     const file_size = req.file.size;
     const newProduct = {
@@ -18,7 +19,7 @@ async function createProduct(req, res, next) {
       description,
       price,
       category,
-      seller_id: sellerid,
+      seller_id: req.user.id,
       file_path,
       file_size,
     };
@@ -72,11 +73,10 @@ async function postEditProduct(req, res, next) {
     const { id, title, price, description, category } = req.body;
     const file = req.file;
 
-    const product = await Product.findByPk(id, { where: { deletedAt: null } });
+    const product = await Product.findByPk(id);
 
-    if (!product) {
-      throw new Error("Product not found");
-    }
+    if (!product || product.deleted_at) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    if (req.user.role !== "admin" && String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
 
     const result = await product.update({
       title,
@@ -96,9 +96,8 @@ async function deleteProduct(req, res, next) {
   try {
     const prodId = req.params.id;
     const product = await Product.findByPk(prodId);
-    if (!product) {
-      throw new Error("product not found");
-    }
+    if (!product) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    if (req.user.role !== "admin" && String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
     // await Order.destroy({ where: { product_id: prodId } });
     const result = await product.update({ deletedAt: new Date() });
     if (!result) {
@@ -193,12 +192,12 @@ async function download(req, res, next) {
   try {
     const orderId = req.params.orderId;
     const order = await Order.findOne({
-      where: { product_id: orderId, status: "paid" },
+      where: { product_id: orderId, buyer_id: req.user.id, status: "paid" },
       include: [{ model: Product, as: "product" }],
     });
     if (!order) return res.status(403).send("دسترسی ندارید");
 
-    const filePath = order.product.file_path;
+    let filePath = order.product.file_path;
     filePath = filePath.replace(/^uploads[\\/]uploads[\\/]/, "uploads/");
 
     // ساخت مسیر کامل
@@ -210,11 +209,12 @@ async function download(req, res, next) {
 }
 async function getDownload(req, res, next) {
   const { orderIds } = req.body;
+  if (!Array.isArray(orderIds) || orderIds.length > 100) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
   const ord = await Order.findAll({
     where: {
-      product_id: {
-        [Op.in]: orderIds,
-      },
+      buyer_id: req.user.id,
+      status: "paid",
+      product_id: { [Op.in]: orderIds },
     },
     include: [{ model: Product, as: "product" }],
   });
@@ -224,14 +224,15 @@ async function getDownload(req, res, next) {
 async function checkOrder(req, res, next) {
   try {
     var list = [];
-    const { userId, orderIds } = req.body;
+    const { orderIds } = req.body;
+    if (!Array.isArray(orderIds) || orderIds.length > 100) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
     const orders = await Order.findAll({
-      where: { buyer_id: userId },
+      where: { buyer_id: req.user.id, status: "paid" },
       raw: true,
     });
     const unauthorized = orderIds.some((id) => {
       const order = orders.find((o) => String(o.product_id) === String(id));
-      return !order || String(order.buyer_id) !== String(userId);
+      return !order || String(order.buyer_id) !== String(req.user.id);
     });
 
     if (unauthorized) {
@@ -245,7 +246,7 @@ async function checkOrder(req, res, next) {
 }
 async function getSellerProduct(req, res, next) {
   try {
-    const userId = req.params.id;
+    const userId = req.user.id;
     const sellerProducts = await Product.findAll({
       where: {
         seller_id: userId,
@@ -280,6 +281,8 @@ async function updateStatusAdmin(req, res, next) {
   try {
     const { id, status } = req.body;
     const product = await Product.findByPk(id);
+    if (!product) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    if (!["active", "inactive", "pending"].includes(status)) return res.status(400).json({ message: "NOK", error: "Invalid status" });
     const result = await product.update({ status });
     if (!result) {
       throw new Error("faild update status");
@@ -309,6 +312,7 @@ async function getProdInactive(req, res, next) {
   try {
     const prodId = req.params.prodId;
     const product = await Product.findByPk(prodId);
+    if (!product) return res.status(404).json({ message: "NOK", error: "Product not found" });
     const result = await product.update({ status: "inactive" });
     if (!result) {
       throw new Error("update failed");
@@ -320,8 +324,7 @@ async function getProdInactive(req, res, next) {
 }
 async function postProductSeller(req, res, next) {
   try {
-    const { user, token } = req.body;
-    const currentUser = JWT.verify(token, "amirhoseinInthehouse");
+    const currentUser = req.user;
     const products = await Product.findAll({
       where: { seller_id: currentUser.userId, deleted_at: null },
     });
@@ -338,11 +341,10 @@ async function postEditProductSeller(req, res, next) {
     const { id, title, price, description, category } = req.body;
     const file = req.file;
 
-    const product = await Product.findByPk(id, { where: { deletedAt: null } });
+    const product = await Product.findByPk(id);
 
-    if (!product) {
-      throw new Error("Product not found");
-    }
+    if (!product || product.deleted_at) return res.status(404).json({ message: "NOK", error: "Product not found" });
+    if (String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
 
     const result = await product.update({
       title,
@@ -361,9 +363,7 @@ async function postEditProductSeller(req, res, next) {
 }
 async function postSellerSales(req, res, next) {
   try {
-    const token = req.body.token;
-
-    const userId = JWT.verify(token, "amirhoseinInthehouse").userId;
+    const userId = req.user.id;
     const products = await Product.findAll({ where: { seller_id: userId } });
     const productsId = products.map((p) => p.id);
     const sales = await Order.findAll({
@@ -389,8 +389,7 @@ async function postSellerSales(req, res, next) {
 }
 async function postSellerBalance(req, res, next) {
   try {
-    const token = req.body.token;
-    const userId = JWT.verify(token, "amirhoseinInthehouse").userId;
+    const userId = req.user.id;
     const user = await User.findByPk(userId);
     res.json(user.balance);
   } catch (error) {
