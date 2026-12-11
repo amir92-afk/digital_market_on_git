@@ -162,7 +162,7 @@ function getReviews() {
   const urlparams = new URLSearchParams(window.location.search);
   const product_id = urlparams.get("id");
   const currentUser = JSON.parse(localStorage.getItem("user"));
-  if (currentUser.role !== "admin") {
+  if (!currentUser || currentUser.role !== "admin") {
     authFetch(`http://127.0.0.1:8080/review/getReviews/${product_id}`, {
       method: "GET",
       headers: { "Content-Type": "application/json" },
