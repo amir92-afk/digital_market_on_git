@@ -98,9 +98,9 @@ function buyNow() {
     })
       .then((res) => res.json())
       .then((data) => {
-        var total = JSON.parse(localStorage.getItem("total")) || [];
-        total = data.price;
-        localStorage.setItem("total", JSON.stringify(total));
+        const order = [{ id: data.id, title: data.title, price: data.price, quantity: 1 }];
+        localStorage.setItem("order", JSON.stringify(order));
+        localStorage.setItem("total", JSON.stringify(data.price));
         window.location.href = "checkout.html";
       });
   }
