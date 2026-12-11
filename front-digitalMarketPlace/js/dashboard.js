@@ -220,7 +220,7 @@ function createProductAdmin(products) {
     select.id = "category";
     div.id = product.id;
     //Add value
-    h3.textConten = products.title;
+    h3.textContent = product.title;
     span.textContent = product.seller.email;
     p.textContent = product.price;
     option1.textContent = "انتخاب کنید";
