@@ -108,31 +108,48 @@ async function checkpayment(req, res, next) {
   try {
     const { Authority, Status } = req.query;
     if (!Authority) return res.redirect(FRONTEND_URL + "/?payment=failed");
-    const existingOrders = await Order.findAll({ where: { payment_ref: Authority } });
-    if (existingOrders.length === 0) return res.redirect(FRONTEND_URL + "/?payment=failed");
-    if (existingOrders.every((order) => order.status === "paid")) {
-      return res.redirect(FRONTEND_URL + "/?payment=success&ref=" + encodeURIComponent(existingOrders[0].payment_ref));
-    }
-    if (Status !== "OK" || existingOrders.some((order) => order.status !== "pending")) {
-      await Order.update({ status: "failed" }, { where: { payment_ref: Authority, status: "pending" } });
-      return res.redirect(FRONTEND_URL + "/?payment=failed");
-    }
-    const amount = existingOrders.reduce((sum, order) => sum + Number(order.amount), 0);
-    const verification = await zarinapl.PaymentVerification({ Amount: amount, Authority });
-    if (!verification || Number(verification.status) !== 100) {
-      await Order.update({ status: "failed" }, { where: { payment_ref: Authority, status: "pending" } });
-      return res.redirect(FRONTEND_URL + "/?payment=failed");
-    }
-    await sequelize.transaction(async (transaction) => {
+
+    const result = await sequelize.transaction(async (transaction) => {
+      const orders = await Order.findAll({
+        where: { payment_ref: Authority },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (orders.length === 0) return { state: "missing" };
+      if (orders.every((order) => order.status === "paid")) return { state: "paid", ref: Authority };
+      if (orders.some((order) => order.status !== "pending")) return { state: "failed" };
+
+      if (Status !== "OK") {
+        await Order.update(
+          { status: "failed" },
+          { where: { payment_ref: Authority, status: "pending" }, transaction },
+        );
+        return { state: "failed" };
+      }
+
+      const amount = orders.reduce((sum, order) => sum + Number(order.amount), 0);
+      const verification = await zarinapl.PaymentVerification({ Amount: amount, Authority });
+      if (!verification || Number(verification.status) !== 100) {
+        await Order.update(
+          { status: "failed" },
+          { where: { payment_ref: Authority, status: "pending" }, transaction },
+        );
+        return { state: "failed" };
+      }
+
       await Order.update(
         { status: "paid" },
         { where: { payment_ref: Authority, status: "pending" }, transaction },
       );
+      return { state: "paid", ref: verification.refId || Authority };
     });
-    return res.redirect(FRONTEND_URL + "/?payment=success&ref=" + encodeURIComponent(verification.refId || Authority));
-  } catch (error) { next(error); }
-}
 
+    if (result.state !== "paid") return res.redirect(FRONTEND_URL + "/?payment=failed");
+    return res.redirect(FRONTEND_URL + "/?payment=success&ref=" + encodeURIComponent(result.ref));
+  } catch (error) {
+    next(error);
+  }
+}
 // Paid orders can only be created by the verified gateway callback above.
 async function postCreateOrder(req, res) {
   return res.status(410).json({ message: "NOK", error: "Orders are created only after verified gateway payment" });
