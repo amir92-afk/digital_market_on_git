@@ -1,3 +1,4 @@
+import { authFetch } from "./authFetch.js";
 import { createProduct, createProductAdmin } from "./cart.js";
 import { checkLoading, checkRoleforCreateproduct } from "./Services.js";
 document.addEventListener("DOMContentLoaded", () => {
@@ -23,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const total = JSON.parse(localStorage.getItem("total"));
     const orders = JSON.parse(localStorage.getItem("order"));
     const user = JSON.parse(localStorage.getItem("user"));
-    fetch("http://127.0.0.1:8080/product/create-order", {
+    authFetch("http://127.0.0.1:8080/product/create-order", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -94,7 +95,7 @@ document.addEventListener("DOMContentLoaded", () => {
 function main() {
   const currentUser = JSON.parse(localStorage.getItem("user"));
   if (currentUser) {
-    fetch("http://127.0.0.1:8080/product/products", { method: "GET" })
+    authFetch("http://127.0.0.1:8080/product/products", { method: "GET" })
       .then((res) => {
         return res.json();
       })
@@ -143,7 +144,7 @@ function signUp() {
     const name = document.getElementById("regName").value;
     const email = document.getElementById("regEmail").value;
     const password = document.getElementById("regPass").value;
-    fetch("http://127.0.0.1:8080/auth/signup", {
+    authFetch("http://127.0.0.1:8080/auth/signup", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -179,7 +180,7 @@ function login() {
     const email = document.getElementById("loginEmail").value;
     const password = document.getElementById("loginPass").value;
 
-    fetch("http://127.0.0.1:8080/auth/login", {
+    authFetch("http://127.0.0.1:8080/auth/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -203,7 +204,7 @@ function login() {
           document.getElementById("logoutBtnnnn").classList.remove("hidden");
           checkRoleforCreateproduct(data.user);
           if (data.user.role !== "admin") {
-            fetch("http://127.0.0.1:8080/product/products", { method: "GET" })
+            authFetch("http://127.0.0.1:8080/product/products", { method: "GET" })
               .then((res) => res.json())
 
               .then((data) => {
@@ -213,7 +214,7 @@ function login() {
                 });
               });
           } else {
-            fetch("http://127.0.0.1:8080/product/products", { method: "GET" })
+            authFetch("http://127.0.0.1:8080/product/products", { method: "GET" })
               .then((res) => res.json())
 
               .then((data) => {
