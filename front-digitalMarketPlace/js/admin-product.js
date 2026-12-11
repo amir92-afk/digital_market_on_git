@@ -411,7 +411,7 @@ function editRoleUser(userId) {
 }
 function inactive(prodId) {
   authFetch(`http://127.0.0.1:8080/product/inactive/${prodId}`, {
-    method: "GET",
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
   })
     .then((res) => res.json())
