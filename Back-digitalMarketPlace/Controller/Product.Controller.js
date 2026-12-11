@@ -125,7 +125,7 @@ async function checkpayment(req, res, next) {
     }
     await sequelize.transaction(async (transaction) => {
       await Order.update(
-        { status: "paid", payment_ref: String(verification.refId || Authority) },
+        { status: "paid" },
         { where: { payment_ref: Authority, status: "pending" }, transaction },
       );
     });
@@ -172,7 +172,7 @@ async function checkOrder(req, res, next) {
     const ids = orderIds.map(Number);
     if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
     const orders = await Order.findAll({
-      where: { buyer_id: req.user.id, status: "paid", product_id: { [Op.in]: ids] },
+      where: { buyer_id: req.user.id, status: "paid", product_id: { [Op.in]: ids },
       attributes: ["product_id"], raw: true,
     });
     const ownedIds = new Set(orders.map((order) => Number(order.product_id)));
