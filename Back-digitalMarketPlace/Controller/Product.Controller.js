@@ -129,7 +129,7 @@ async function checkpayment(req, res, next) {
 
       const amount = orders.reduce((sum, order) => sum + Number(order.amount), 0);
       const verification = await zarinapl.PaymentVerification({ Amount: amount, Authority });
-      if (!verification || Number(verification.status) !== 100) {
+      if (!verification || ![100, 101].includes(Number(verification.status))) {
         await Order.update(
           { status: "failed" },
           { where: { payment_ref: Authority, status: "pending" }, transaction },
@@ -189,7 +189,7 @@ async function checkOrder(req, res, next) {
     const ids = orderIds.map(Number);
     if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
     const orders = await Order.findAll({
-      where: { buyer_id: req.user.id, status: "paid", product_id: { [Op.in]: ids },
+      where: { buyer_id: req.user.id, status: "paid", product_id: { [Op.in]: ids } },
       attributes: ["product_id"], raw: true,
     });
     const ownedIds = new Set(orders.map((order) => Number(order.product_id)));
