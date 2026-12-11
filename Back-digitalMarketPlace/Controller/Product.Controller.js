@@ -119,23 +119,11 @@ async function checkpayment(req, res, next) {
       if (orders.every((order) => order.status === "paid")) return { state: "paid", ref: Authority };
       if (orders.some((order) => order.status !== "pending")) return { state: "failed" };
 
-      if (Status !== "OK") {
-        await Order.update(
-          { status: "failed" },
-          { where: { payment_ref: Authority, status: "pending" }, transaction },
-        );
-        return { state: "failed" };
-      }
+      if (Status !== "OK") return { state: "failed" };
 
       const amount = orders.reduce((sum, order) => sum + Number(order.amount), 0);
       const verification = await zarinapl.PaymentVerification({ Amount: amount, Authority });
-      if (!verification || ![100, 101].includes(Number(verification.status))) {
-        await Order.update(
-          { status: "failed" },
-          { where: { payment_ref: Authority, status: "pending" }, transaction },
-        );
-        return { state: "failed" };
-      }
+      if (!verification || ![100, 101].includes(Number(verification.status))) return { state: "failed" };
 
       await Order.update(
         { status: "paid" },
