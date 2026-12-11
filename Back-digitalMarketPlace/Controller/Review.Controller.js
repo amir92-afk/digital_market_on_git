@@ -1,69 +1,59 @@
-const { Op } = require("sequelize");
 const { Review, User } = require("../Models");
-const JWT = require("jsonwebtoken");
+
 async function postNewReview(req, res, next) {
   try {
-    const { token, productId, rating, comment } = req.body;
-    const userId = JWT.verify(token, "amirhoseinInthehouse").userId;
-    const result = await Review.create({
-      user_id: parseInt(userId),
-      product_id: parseInt(productId),
-      comment: comment,
-      rating: parseInt(rating),
-    });
-    if (!result) {
-      throw new Error("create Review failed");
+    const { productId, rating, comment } = req.body;
+    const parsedRating = Number(rating);
+    if (!Number.isInteger(parsedRating) || parsedRating < 1 || parsedRating > 5 || !Number.isInteger(Number(productId))) {
+      return res.status(400).json({ message: "NOK", error: "Invalid review data" });
     }
-    res.json({ message: "ok" });
+    await Review.create({
+      user_id: req.user.id,
+      product_id: Number(productId),
+      comment: String(comment || "").trim(),
+      rating: parsedRating,
+    });
+    return res.status(201).json({ message: "ok" });
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
+
 async function getReview(req, res, next) {
   try {
-    const prodId = req.params.id;
     const reviews = await Review.findAll({
-      where: { product_id: prodId, status: "approved" },
-      include: [{ model: User, as: "user" }],
+      where: { product_id: req.params.id, status: "approved" },
+      include: [{ model: User, as: "user", attributes: ["id", "name"] }],
     });
-
-    if (!reviews) {
-      throw new Error("review is empty");
-    }
-    const final = reviews.map((i) => i.get({ plain: true }));
-    res.json(final);
+    return res.json(reviews);
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
+
 async function postupdateStatus(req, res, next) {
   try {
     const { revId, status } = req.body;
+    if (!["approved", "rejected", "pending"].includes(status)) return res.status(400).json({ message: "NOK", error: "Invalid status" });
     const review = await Review.findByPk(revId);
-    const result = await review.update({ status: status });
-    if (!result) {
-      throw new Error("update review failed");
-    }
-    res.json({ message: "ok" });
+    if (!review) return res.status(404).json({ message: "NOK", error: "Review not found" });
+    await review.update({ status });
+    return res.json({ message: "ok" });
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
+
 async function getReviewAdmin(req, res, next) {
   try {
-    const prodId = req.params.id;
     const reviews = await Review.findAll({
-      where: { product_id: prodId },
-      include: [{ model: User, as: "user" }],
+      where: { product_id: req.params.id },
+      include: [{ model: User, as: "user", attributes: ["id", "name"] }],
     });
-
-    if (!reviews) {
-      throw new Error("review is empty");
-    }
-    const final = reviews.map((i) => i.get({ plain: true }));
-    res.json(final);
+    return res.json(reviews);
   } catch (error) {
-    console.log(error);
+    next(error);
   }
 }
+
 module.exports = { postNewReview, getReview, postupdateStatus, getReviewAdmin };
