@@ -67,6 +67,6 @@ router.post("/updateStatusAdmin", authenticate, authorize("admin"), productContr
 router.get("/getAllProductAdmin", authenticate, authorize("admin"), productController.getAllProductAdmin);
 router.get("/inactive/:prodId", authenticate, authorize("admin"), productController.getProdInactive);
 router.post("/edit-product", authenticate, authorize("admin"), upload.single("file"), productController.postEditProduct);
-router.get("/delete-product/:id", authenticate, authorize("seller", "admin"), productController.deleteProduct);
+router.delete("/delete-product/:id", authenticate, authorize("seller", "admin"), productController.deleteProduct);
 
 module.exports = router;
