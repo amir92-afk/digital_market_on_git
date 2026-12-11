@@ -55,6 +55,7 @@ router.get("/dd/:prodId", authenticate, async (req, res, next) => {
 // Seller product operations: identity comes only from the verified token.
 router.post("/add-product", authenticate, authorize("seller", "admin"), upload.single("file"), productController.createProduct);
 router.get("/sellerProduct", authenticate, authorize("seller", "admin"), productController.getSellerProduct);
+router.get("/sellerProduct/:id", authenticate, authorize("seller", "admin"), productController.getSellerProduct);
 router.post("/sellerProduct", authenticate, authorize("seller", "admin"), productController.postProductSeller);
 router.post("/edit-product-seller", authenticate, authorize("seller"), upload.single("file"), productController.postEditProductSeller);
 router.post("/seller-sales", authenticate, authorize("seller"), productController.postSellerSales);
