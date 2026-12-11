@@ -1,77 +1,71 @@
 const express = require("express");
 const router = express.Router();
-const { check } = require("express-validator");
 const productController = require("../Controller/Product.Controller");
-const iconv = require("iconv-lite");
 const path = require("path");
 const multer = require("multer");
-const { Product } = require("../Models");
+const { Product, Order } = require("../Models");
+const { authenticate, authorize } = require("../middleware/auth");
+
 const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, "uploads/");
-  },
-  filename: function (req, file, cb) {
-    // گرفتن نام اصلی فایل (رفع مشکل فارسی)
-    const originalName = Buffer.from(file.originalname, "latin1").toString(
-      "utf8",
-    );
-    // جدا کردن اسم از پسوند
+  destination: (req, file, cb) => cb(null, "uploads/"),
+  filename: (req, file, cb) => {
+    const originalName = Buffer.from(file.originalname, "latin1").toString("utf8");
     const ext = path.extname(originalName);
-    const nameWithoutExt = originalName.replace(ext, "");
-    // حذف کاراکترهای مشکل‌دار (فقط برای امنیت)
-    const cleanName = nameWithoutExt.replace(/[/\\:*?"<>|]/g, "");
-    // ساخت نام نهایی: اسم اصلی + تایم‌استمپ + پسوند
-    const finalName = cleanName + "-" + Date.now() + ext;
-    cb(null, finalName);
+    const base = path.basename(originalName, ext).replace(/[/\\:*?"<>|]/g, "");
+    cb(null, `${base}-${Date.now()}${ext}`);
   },
 });
-const upload = multer({ storage: storage });
-router.post(
-  "/add-product",
-  upload.single("file"),
-  productController.createProduct,
-);
+const upload = multer({
+  storage,
+  limits: { fileSize: 100 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!file.originalname || !path.extname(file.originalname)) return cb(new Error("Invalid file"));
+    cb(null, true);
+  },
+});
+
+// Public catalog
 router.get("/products", productController.getAllProducts);
 router.get("/product/:id", productController.getProductById);
-router.post(
-  "/edit-product",
-  upload.single("file"),
-  productController.postEditProduct,
-);
-router.get("/delete-product/:id", productController.deleteProduct);
-router.post("/payment", productController.doPayment);
 router.get("/checkpayment", productController.checkpayment);
-router.post("/create-order", productController.postCreateOrder);
-router.get("/download/:orderId", productController.download);
-router.post("/getDownload", productController.getDownload);
-router.get("/dd/:prodId", async (req, res) => {
-  const product = await Product.findByPk(req.params.prodId);
-  // const file_path = path.join(__dirname, "..", "uploads", product.file_path);
-  // res.download(file_path);
-  // قبل از res.download، مسیر را اصلاح کن
-  let filePath = product.file_path; // این مقدار از دیتابیس می‌آید
 
-  // حذف تکرار uploads (اگر وجود دارد)
-  filePath = filePath.replace(/^uploads[\\/]uploads[\\/]/, "uploads/");
-
-  // ساخت مسیر کامل
-  const fullPath = path.join(__dirname, "..", filePath);
-
-  // حالا fullPath را به res.download بده
-  res.download(fullPath);
+// Authenticated customer actions
+router.post("/payment", authenticate, productController.doPayment);
+router.post("/create-order", authenticate, productController.postCreateOrder);
+router.post("/checkOrder", authenticate, productController.checkOrder);
+router.post("/getDownload", authenticate, productController.getDownload);
+router.get("/download/:orderId", authenticate, productController.download);
+router.get("/dd/:prodId", authenticate, async (req, res, next) => {
+  try {
+    const order = await Order.findOne({
+      where: { product_id: req.params.prodId, buyer_id: req.user.id, status: "paid" },
+      include: [{ model: Product, as: "product" }],
+    });
+    if (!order || !order.product) return res.status(403).json({ message: "forbidden" });
+    let filePath = order.product.file_path.replace(/^uploads[\\/]uploads[\\/]/, "uploads/");
+    const fullPath = path.resolve(__dirname, "..", filePath);
+    const uploadsRoot = path.resolve(__dirname, "..", "uploads") + path.sep;
+    if (!fullPath.startsWith(uploadsRoot)) return res.status(403).json({ message: "forbidden" });
+    return res.download(fullPath);
+  } catch (error) {
+    next(error);
+  }
 });
-router.post("/checkOrder", productController.checkOrder);
-router.get("/sellerProduct/:id", productController.getSellerProduct);
-router.post("/adminProduct", productController.postProductAdmin);
-router.post("/updateStatusAdmin", productController.updateStatusAdmin);
-router.get("/getAllProductAdmin", productController.getAllProductAdmin);
-router.get("/inactive/:prodId", productController.getProdInactive);
-router.post("/sellerProduct", productController.postProductSeller);
-router.post(
-  "/edit-product-seller",
-  upload.single("file"),
-  productController.postEditProductSeller,
-);
-router.post("/seller-sales", productController.postSellerSales);
-router.post("/user-balance", productController.postSellerBalance);
+
+// Seller product operations: identity comes only from the verified token.
+router.post("/add-product", authenticate, authorize("seller", "admin"), upload.single("file"), productController.createProduct);
+router.get("/sellerProduct", authenticate, authorize("seller", "admin"), productController.getSellerProduct);
+router.post("/sellerProduct", authenticate, authorize("seller", "admin"), productController.postProductSeller);
+router.post("/edit-product-seller", authenticate, authorize("seller"), upload.single("file"), productController.postEditProductSeller);
+router.post("/seller-sales", authenticate, authorize("seller"), productController.postSellerSales);
+router.post("/user-balance", authenticate, authorize("seller"), productController.postSellerBalance);
+
+// Admin-only moderation and management
+router.post("/adminProduct", authenticate, authorize("admin"), productController.postProductAdmin);
+router.post("/updateStatusAdmin", authenticate, authorize("admin"), productController.updateStatusAdmin);
+router.get("/getAllProductAdmin", authenticate, authorize("admin"), productController.getAllProductAdmin);
+router.get("/inactive/:prodId", authenticate, authorize("admin"), productController.getProdInactive);
+router.post("/edit-product", authenticate, authorize("admin"), upload.single("file"), productController.postEditProduct);
+router.get("/delete-product/:id", authenticate, authorize("admin"), productController.deleteProduct);
+
 module.exports = router;
