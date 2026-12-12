@@ -714,6 +714,7 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 }
 
 },{}],"jDkOf":[function(require,module,exports,__globalThis) {
+var _authFetchJs = require("./authFetch.js");
 var _cartJs = require("./cart.js");
 var _servicesJs = require("./Services.js");
 document.addEventListener("DOMContentLoaded", ()=>{
@@ -732,38 +733,19 @@ document.addEventListener("DOMContentLoaded", ()=>{
     const orderIds = urlparams2.get("orderIds");
     const payment = urlparams.get("payment");
     if (payment === "success") {
-        const refId = urlparams.get("ref");
-        // const orderIds = urlparams.get("orderIds");
-        const status = "paid";
-        const total = JSON.parse(localStorage.getItem("total"));
-        const orders = JSON.parse(localStorage.getItem("order"));
-        const user = JSON.parse(localStorage.getItem("user"));
-        fetch("http://127.0.0.1:8080/product/create-order", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                orders: orders,
-                orderIds: orderIds,
-                status: status,
-                total: total,
-                userId: user.id,
-                refId: refId
-            })
-        }).then((res)=>{
-            return res.json();
-        }).then((data)=>{
-            if (data.message === "ok") {
-                localStorage.removeItem("total");
-                localStorage.removeItem("order");
-                user.quantity = "0";
-                localStorage.setItem("user", JSON.stringify(user));
-                if (orderIds) window.orderIds = orderIds;
-                document.getElementById("cartCount").textContent = user.quantity;
-                window.history.replaceState({}, "", window.location.pathname);
-            }
-        });
+        localStorage.removeItem("total");
+        localStorage.removeItem("order");
+        const user = JSON.parse(localStorage.getItem("user") || "null");
+        if (user) {
+            user.quantity = 0;
+            localStorage.setItem("user", JSON.stringify(user));
+        }
+        const cartCount = document.getElementById("cartCount");
+        if (cartCount) cartCount.textContent = "0";
+        window.history.replaceState({}, "", window.location.pathname);
+    } else if (payment === "failed") {
+        alert("\u067E\u0631\u062F\u0627\u062E\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F \u06CC\u0627 \u062A\u0648\u0633\u0637 \u062F\u0631\u06AF\u0627\u0647 \u062A\u0623\u06CC\u06CC\u062F \u0646\u0634\u062F.");
+        window.history.replaceState({}, "", window.location.pathname);
     }
     const loginBtn = document.getElementById("loginBtn");
     const registerBtn = document.getElementById("registerBtn");
@@ -798,7 +780,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
 });
 function main() {
     const currentUser = JSON.parse(localStorage.getItem("user"));
-    if (currentUser) fetch("http://127.0.0.1:8080/product/products", {
+    if (currentUser) (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
         method: "GET"
     }).then((res)=>{
         return res.json();
@@ -835,7 +817,7 @@ function signUp() {
         const name = document.getElementById("regName").value;
         const email = document.getElementById("regEmail").value;
         const password = document.getElementById("regPass").value;
-        fetch("http://127.0.0.1:8080/auth/signup", {
+        (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/signup", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -866,7 +848,7 @@ function login() {
     btnLogin.addEventListener("click", ()=>{
         const email = document.getElementById("loginEmail").value;
         const password = document.getElementById("loginPass").value;
-        fetch("http://127.0.0.1:8080/auth/login", {
+        (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/login", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
@@ -887,7 +869,7 @@ function login() {
                 document.getElementById("registerBtn").classList.add("hidden");
                 document.getElementById("logoutBtnnnn").classList.remove("hidden");
                 (0, _servicesJs.checkRoleforCreateproduct)(data.user);
-                if (data.user.role !== "admin") fetch("http://127.0.0.1:8080/product/products", {
+                if (data.user.role !== "admin") (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
                     method: "GET"
                 }).then((res)=>res.json()).then((data)=>{
                     document.getElementById("productsGrid").innerHTML = "";
@@ -895,7 +877,7 @@ function login() {
                         (0, _cartJs.createProduct)(products);
                     });
                 });
-                else fetch("http://127.0.0.1:8080/product/products", {
+                else (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
                     method: "GET"
                 }).then((res)=>res.json()).then((data)=>{
                     document.getElementById("productsGrid").innerHTML = "";
@@ -922,12 +904,13 @@ function passDashboard() {
     else window.location.href = `dashboard.html`;
 }
 
-},{"./cart.js":"dK1xm","./Services.js":"ln0YA"}],"dK1xm":[function(require,module,exports,__globalThis) {
+},{"./cart.js":"dK1xm","./Services.js":"ln0YA","./authFetch.js":"4DFrK"}],"dK1xm":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "createProduct", ()=>createProduct);
 parcelHelpers.export(exports, "createProductAdmin", ()=>createProductAdmin);
 parcelHelpers.export(exports, "updateCartCount", ()=>updateCartCount);
+var _authFetchJs = require("./authFetch.js");
 const user = JSON.parse(localStorage.getItem("user"));
 function createProduct(data) {
     const productsGrid = document.getElementById("productsGrid");
@@ -974,11 +957,13 @@ function createProduct(data) {
         window.location.href = `edit-product.html?id=${data.id}`;
     });
     buttonDelete.addEventListener("click", ()=>{
-        fetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`).then((res)=>{
+        (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/delete-product/${data.id}`, {
+            method: "DELETE"
+        }).then((res)=>{
             return res.json();
         }).then((data)=>{
             console.log(data);
-            if (data.message === "ok") fetch("http://127.0.0.1:8080/product/products").then((res)=>{
+            if (data.message === "ok") (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products").then((res)=>{
                 return res.json();
             }).then((data)=>{
                 productsGrid.innerHTML = "";
@@ -1062,11 +1047,13 @@ function createProductAdmin(data) {
         window.location.href = `edit-product.html?id=${data.id}`;
     });
     buttonDelete.addEventListener("click", ()=>{
-        fetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`).then((res)=>{
+        (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/delete-product/${data.id}`, {
+            method: "DELETE"
+        }).then((res)=>{
             return res.json();
         }).then((data)=>{
             console.log(data);
-            if (data.message === "ok") fetch("http://127.0.0.1:8080/product/products").then((res)=>{
+            if (data.message === "ok") (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products").then((res)=>{
                 return res.json();
             }).then((data)=>{
                 productsGrid.innerHTML = "";
@@ -1118,7 +1105,7 @@ function updateCartCount() {
     localStorage.setItem("user", JSON.stringify(user));
 }
 
-},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"jnFvT":[function(require,module,exports,__globalThis) {
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT","./authFetch.js":"4DFrK"}],"jnFvT":[function(require,module,exports,__globalThis) {
 exports.interopDefault = function(a) {
     return a && a.__esModule ? a : {
         default: a
@@ -1148,7 +1135,26 @@ exports.export = function(dest, destName, get) {
     });
 };
 
-},{}],"ln0YA":[function(require,module,exports,__globalThis) {
+},{}],"4DFrK":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "authFetch", ()=>authFetch);
+async function authFetch(input, init = {}) {
+    const headers = new Headers(init.headers || {});
+    let token = localStorage.getItem("token");
+    if (token) {
+        try {
+            token = JSON.parse(token);
+        } catch (_) {}
+        if (typeof token === "string" && token) headers.set("Authorization", `Bearer ${token}`);
+    }
+    return fetch(input, {
+        ...init,
+        headers
+    });
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"ln0YA":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "checkLoading", ()=>checkLoading);

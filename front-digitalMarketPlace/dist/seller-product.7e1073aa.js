@@ -714,6 +714,7 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 }
 
 },{}],"jjYur":[function(require,module,exports,__globalThis) {
+var _authFetchJs = require("./authFetch.js");
 document.addEventListener("DOMContentLoaded", ()=>{
     const btn_sales = document.getElementById("sales");
     const btn_wallet = document.getElementById("wallet");
@@ -807,7 +808,9 @@ function createProductSeller(products) {
         btn_Delete.addEventListener("click", ()=>{
             modalDelete.classList.remove("hidden");
             confirmDeleteBtn.addEventListener("click", ()=>{
-                fetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`).then((res)=>{
+                (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/delete-product/${product.id}`, {
+                    method: "DELETE"
+                }).then((res)=>{
                     return res.json();
                 }).then((data)=>{
                     if (data.message === "ok") getProductSeller();
@@ -834,7 +837,7 @@ function createProductSeller(products) {
 function getProductSeller() {
     const user = JSON.parse(localStorage.getItem("user"));
     const token = JSON.parse(localStorage.getItem("token"));
-    fetch("http://127.0.0.1:8080/product/sellerProduct", {
+    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/sellerProduct", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -892,7 +895,7 @@ function createSellerSales(products) {
 }
 function getSellerSales() {
     const token = JSON.parse(localStorage.getItem("token"));
-    fetch("http://127.0.0.1:8080/product/seller-sales", {
+    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/seller-sales", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -909,7 +912,7 @@ function getSellerSales() {
 }
 function getbalanceUser() {
     const token = JSON.parse(localStorage.getItem("token"));
-    fetch("http://127.0.0.1:8080/product/user-balance", {
+    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/user-balance", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -922,6 +925,55 @@ function getbalanceUser() {
         balance_user.textContent = balance.split('.')[0] + "\u062A\u0648\u0645\u0627\u0646";
     });
 }
+
+},{"./authFetch.js":"4DFrK"}],"4DFrK":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "authFetch", ()=>authFetch);
+async function authFetch(input, init = {}) {
+    const headers = new Headers(init.headers || {});
+    let token = localStorage.getItem("token");
+    if (token) {
+        try {
+            token = JSON.parse(token);
+        } catch (_) {}
+        if (typeof token === "string" && token) headers.set("Authorization", `Bearer ${token}`);
+    }
+    return fetch(input, {
+        ...init,
+        headers
+    });
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"jnFvT":[function(require,module,exports,__globalThis) {
+exports.interopDefault = function(a) {
+    return a && a.__esModule ? a : {
+        default: a
+    };
+};
+exports.defineInteropFlag = function(a) {
+    Object.defineProperty(a, '__esModule', {
+        value: true
+    });
+};
+exports.exportAll = function(source, dest) {
+    Object.keys(source).forEach(function(key) {
+        if (key === 'default' || key === '__esModule' || Object.prototype.hasOwnProperty.call(dest, key)) return;
+        Object.defineProperty(dest, key, {
+            enumerable: true,
+            get: function() {
+                return source[key];
+            }
+        });
+    });
+    return dest;
+};
+exports.export = function(dest, destName, get) {
+    Object.defineProperty(dest, destName, {
+        enumerable: true,
+        get: get
+    });
+};
 
 },{}]},["hLKB3","jjYur"], "jjYur", "parcelRequire94c2", {})
 
