@@ -64,8 +64,12 @@ async function postEditProduct(req, res, next) {
     if (req.file) { changes.file_path = req.file.path; changes.file_size = String(req.file.size); }
     await product.update(changes);
     if (req.file && previousFilePath !== req.file.path) {
-      const references = await Product.count({ where: { file_path: previousFilePath, id: { [Op.ne]: product.id } } });
-      if (references === 0) await removeUploadedFile(previousFilePath).catch(() => {});
+      try {
+        const references = await Product.count({ where: { file_path: previousFilePath, id: { [Op.ne]: product.id } } });
+        if (references === 0) await removeUploadedFile(previousFilePath);
+      } catch (cleanupError) {
+        console.error(cleanupError);
+      }
     }
     return res.json({ message: "ok" });
   } catch (error) {
@@ -287,8 +291,12 @@ async function postEditProductSeller(req, res, next) {
     if (req.file) { changes.file_path = req.file.path; changes.file_size = String(req.file.size); }
     await product.update(changes);
     if (req.file && previousFilePath !== req.file.path) {
-      const references = await Product.count({ where: { file_path: previousFilePath, id: { [Op.ne]: product.id } } });
-      if (references === 0) await removeUploadedFile(previousFilePath).catch(() => {});
+      try {
+        const references = await Product.count({ where: { file_path: previousFilePath, id: { [Op.ne]: product.id } } });
+        if (references === 0) await removeUploadedFile(previousFilePath);
+      } catch (cleanupError) {
+        console.error(cleanupError);
+      }
     }
     return res.json({ message: "ok" });
   } catch (error) {
