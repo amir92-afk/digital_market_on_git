@@ -21,7 +21,10 @@ async function createProduct(req, res, next) {
     const { title, description, price, category } = req.body;
     if (!req.file) return res.status(400).json({ message: "NOK", error: "Product file is required" });
     const parsedPrice = Number(price);
-    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) {
+      if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+      return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    }
     const result = await Product.create({
       title: String(title).trim(), description, price: parsedPrice, category,
       seller_id: req.user.id, file_path: req.file.path, file_size: String(req.file.size),
@@ -55,10 +58,19 @@ async function postEditProduct(req, res, next) {
   try {
     const { id, title, price, description, category } = req.body;
     const product = await Product.findByPk(id);
-    if (!product || product.deletedAt) return res.status(404).json({ message: "NOK", error: "Product not found" });
-    if (req.user.role !== "admin" && String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
+    if (!product || product.deletedAt) {
+      if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+      return res.status(404).json({ message: "NOK", error: "Product not found" });
+    }
+    if (req.user.role !== "admin" && String(product.seller_id) !== String(req.user.id)) {
+      if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+      return res.status(403).json({ message: "forbidden" });
+    }
     const parsedPrice = Number(price);
-    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) {
+      if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+      return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    }
     const previousFilePath = product.file_path;
     const changes = { title: String(title).trim(), price: parsedPrice, description, category };
     if (req.file) { changes.file_path = req.file.path; changes.file_size = String(req.file.size); }
@@ -282,10 +294,19 @@ async function postEditProductSeller(req, res, next) {
   try {
     const { id, title, price, description, category } = req.body;
     const product = await Product.findByPk(id);
-    if (!product || product.deletedAt) return res.status(404).json({ message: "NOK", error: "Product not found" });
-    if (String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
+    if (!product || product.deletedAt) {
+      if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+      return res.status(404).json({ message: "NOK", error: "Product not found" });
+    }
+    if (String(product.seller_id) !== String(req.user.id)) {
+      if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+      return res.status(403).json({ message: "forbidden" });
+    }
     const parsedPrice = Number(price);
-    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) {
+      if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+      return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    }
     const previousFilePath = product.file_path;
     const changes = { title: String(title).trim(), price: parsedPrice, description, category, status: "pending" };
     if (req.file) { changes.file_path = req.file.path; changes.file_size = String(req.file.size); }
