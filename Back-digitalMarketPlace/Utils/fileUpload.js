@@ -15,7 +15,11 @@ function detectFileType(buffer) {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return ".jpg";
   if (buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && ((buffer[2] === 0x03 && buffer[3] === 0x04) || (buffer[2] === 0x05 && buffer[3] === 0x06) || (buffer[2] === 0x07 && buffer[3] === 0x08))) return ".zip";
   if (buffer.length >= 7 && buffer.subarray(0, 7).equals(Buffer.from([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x00]))) return ".rar";
-  if (buffer.length >= 8 && buffer.subarray(0, 8).toString("ascii", 4, 8) === "ftyp") return ".mp4";
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00]))) return ".rar";
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString("ascii") === "ftyp") {
+    const brand = buffer.subarray(8, 12).toString("ascii");
+    if (["isom", "iso2", "mp41", "mp42", "avc1", "M4V ", "MSNV", "3gp4", "3gp5", "dash"].includes(brand)) return ".mp4";
+  }
   return null;
 }
 
