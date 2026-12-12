@@ -67,6 +67,25 @@ async function removeUploadedFile(filePath) {
   }
 }
 
+async function validateStoredFile(filePath) {
+  const fullPath = resolveStoredPath(filePath);
+  if (!fullPath) return false;
+  let handle;
+  try {
+    handle = await fs.promises.open(fullPath, "r");
+    const header = Buffer.alloc(16);
+    const { bytesRead } = await handle.read(header, 0, header.length, 0);
+    const actualExtension = detectFileType(header.subarray(0, bytesRead));
+    const declaredExtension = path.extname(fullPath).toLowerCase();
+    return actualExtension === declaredExtension ||
+      (actualExtension === ".jpg" && declaredExtension === ".jpeg");
+  } catch (error) {
+    return false;
+  } finally {
+    if (handle) await handle.close().catch(() => {});
+  }
+}
+
 function uploadProductFile(req, res, next) {
   upload.single("file")(req, res, async (uploadError) => {
     if (uploadError) {
@@ -116,4 +135,5 @@ module.exports = {
   uploadProductFile,
   resolveStoredPath,
   removeUploadedFile,
+  validateStoredFile,
 };
