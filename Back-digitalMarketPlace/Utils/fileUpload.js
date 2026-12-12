@@ -99,11 +99,13 @@ function uploadProductFile(req, res, next) {
     if (!req.file) return next();
 
     const stagedPath = req.file.path;
+    let handle;
     try {
-      const handle = await fs.promises.open(stagedPath, "r");
+      handle = await fs.promises.open(stagedPath, "r");
       const header = Buffer.alloc(16);
       const { bytesRead } = await handle.read(header, 0, header.length, 0);
       await handle.close();
+      handle = null;
 
       const actualExtension = detectFileType(header.subarray(0, bytesRead));
       const declaredExtension = path.extname(req.file.originalname || "").toLowerCase();
@@ -124,6 +126,7 @@ function uploadProductFile(req, res, next) {
       req.file.detectedExtension = actualExtension;
       return next();
     } catch (error) {
+      if (handle) await handle.close().catch(() => {});
       await fs.promises.unlink(stagedPath).catch(() => {});
       req.file = null;
       return next(error);
