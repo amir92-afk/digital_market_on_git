@@ -1,6 +1,5 @@
 const { Product, User, Order, sequelize } = require("../Models");
 const path = require("path");
-const fs = require("fs").promises;
 const { resolveStoredPath, removeUploadedFile, validateStoredFile } = require("../Utils/fileUpload");
 const { Op } = require("sequelize");
 const ZarinpalCheckout = require("zarinpal-checkout");
