@@ -1,7 +1,7 @@
 const { Product, User, Order, sequelize } = require("../Models");
 const path = require("path");
 const fs = require("fs").promises;
-const { resolveStoredPath, removeUploadedFile } = require("../Utils/fileUpload");
+const { resolveStoredPath, removeUploadedFile, validateStoredFile } = require("../Utils/fileUpload");
 const { Op } = require("sequelize");
 const ZarinpalCheckout = require("zarinpal-checkout");
 
@@ -38,7 +38,7 @@ async function createProduct(req, res, next) {
 
 async function getAllProducts(req, res, next) {
   try {
-    const products = await Product.findAll({ where: { deletedAt: null, status: "active" }, raw: true });
+    const products = await Product.findAll({ where: { deletedAt: null, status: "active" }, attributes: { exclude: ["file_path"] }, raw: true });
     return res.json(products);
   } catch (error) { next(error); }
 }
@@ -47,6 +47,7 @@ async function getProductById(req, res, next) {
   try {
     const product = await Product.findOne({
       where: { id: req.params.id, deletedAt: null },
+      attributes: { exclude: ["file_path"] },
       include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
     });
     if (!product) return res.status(404).json({ message: "NOK", error: "Product not found" });
@@ -181,14 +182,13 @@ async function download(req, res, next) {
     if (!order || !order.product) return res.status(403).json({ message: "forbidden" });
     const fullPath = safeUploadPath(order.product.file_path);
     if (!fullPath) return res.status(403).json({ message: "forbidden" });
-    try {
-      await fs.access(fullPath);
-    } catch (error) {
-      if (error.code === "ENOENT") return res.status(404).json({ message: "NOK", error: "Product file not found" });
-      throw error;
+    if (!(await validateStoredFile(order.product.file_path))) {
+      return res.status(404).json({ message: "NOK", error: "Product file is unavailable or invalid" });
     }
     const safeTitle = String(order.product.title || "product").replace(/[\\/:*?"<>|]/g, "_");
-    return res.download(fullPath, safeTitle + path.extname(fullPath));
+    return res.download(fullPath, safeTitle + path.extname(fullPath), {
+      headers: { "X-Content-Type-Options": "nosniff" },
+    });
   } catch (error) { next(error); }
 }
 
