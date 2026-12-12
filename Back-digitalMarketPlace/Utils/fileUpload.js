@@ -136,6 +136,7 @@ function uploadProductFile(req, res, next) {
 
 module.exports = {
   uploadProductFile,
+  detectFileType,
   resolveStoredPath,
   removeUploadedFile,
   validateStoredFile,
