@@ -1,8 +1,6 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
 const User = require("./Users.Model");
-// const Review = require("./Review.Model");
-// const Order = require("./Order.Model");
 
 const Product = sequelize.define(
   "Product",
@@ -67,7 +65,5 @@ const Product = sequelize.define(
     underscored: true,
   },
 );
-
-// ارتباط با مدل User
 
 module.exports = Product;

@@ -199,7 +199,7 @@ async function getDownload(req, res, next) {
     if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) return res.status(400).json({ message: "NOK", error: "Invalid product list" });
     const orders = await Order.findAll({
       where: { buyer_id: req.user.id, status: "paid", product_id: { [Op.in]: ids } },
-      include: [{ model: Product, as: "product" }],
+      include: [{ model: Product, as: "product", attributes: { exclude: ["file_path"] } }],
     });
     return res.json(orders.map((order) => order.get({ plain: true })));
   } catch (error) { next(error); }
