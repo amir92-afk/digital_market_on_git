@@ -1,5 +1,7 @@
 const { Product, User, Order, sequelize } = require("../Models");
 const path = require("path");
+const fs = require("fs").promises;
+const { resolveStoredPath, removeUploadedFile } = require("../Utils/fileUpload");
 const { Op } = require("sequelize");
 const ZarinpalCheckout = require("zarinpal-checkout");
 
@@ -11,10 +13,7 @@ const FRONTEND_URL = (process.env.FRONTEND_URL || "http://localhost:1234").repla
 const BACKEND_URL = (process.env.BACKEND_URL || "http://127.0.0.1:8080").replace(/\/+$/, "");
 
 function safeUploadPath(filePath) {
-  const normalized = String(filePath || "").replace(/^uploads[\\/]+uploads[\\/]+/, "uploads/");
-  const root = path.resolve(__dirname, "..", "uploads") + path.sep;
-  const fullPath = path.resolve(__dirname, "..", normalized);
-  return fullPath.startsWith(root) ? fullPath : null;
+  return resolveStoredPath(filePath);
 }
 
 async function createProduct(req, res, next) {
@@ -28,7 +27,10 @@ async function createProduct(req, res, next) {
       seller_id: req.user.id, file_path: req.file.path, file_size: String(req.file.size),
     });
     return res.status(201).json({ message: "ok", id: result.id });
-  } catch (error) { next(error); }
+  } catch (error) {
+    if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+    next(error);
+  }
 }
 
 async function getAllProducts(req, res, next) {
@@ -57,11 +59,19 @@ async function postEditProduct(req, res, next) {
     if (req.user.role !== "admin" && String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
     const parsedPrice = Number(price);
     if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    const previousFilePath = product.file_path;
     const changes = { title: String(title).trim(), price: parsedPrice, description, category };
     if (req.file) { changes.file_path = req.file.path; changes.file_size = String(req.file.size); }
     await product.update(changes);
+    if (req.file && previousFilePath !== req.file.path) {
+      const references = await Product.count({ where: { file_path: previousFilePath, id: { [Op.ne]: product.id } } });
+      if (references === 0) await removeUploadedFile(previousFilePath).catch(() => {});
+    }
     return res.json({ message: "ok" });
-  } catch (error) { next(error); }
+  } catch (error) {
+    if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+    next(error);
+  }
 }
 
 async function deleteProduct(req, res, next) {
@@ -74,7 +84,6 @@ async function deleteProduct(req, res, next) {
   } catch (error) { next(error); }
 }
 
-// Recalculate prices from database records. Never trust client-provided totals or prices.
 async function doPayment(req, res, next) {
   try {
     const requested = req.body.orders;
@@ -143,7 +152,6 @@ async function checkpayment(req, res, next) {
     next(error);
   }
 }
-// Paid orders can only be created by the verified gateway callback above.
 async function postCreateOrder(req, res) {
   return res.status(410).json({ message: "NOK", error: "Orders are created only after verified gateway payment" });
 }
@@ -157,7 +165,14 @@ async function download(req, res, next) {
     if (!order || !order.product) return res.status(403).json({ message: "forbidden" });
     const fullPath = safeUploadPath(order.product.file_path);
     if (!fullPath) return res.status(403).json({ message: "forbidden" });
-    return res.download(fullPath, order.product.title + path.extname(fullPath));
+    try {
+      await fs.access(fullPath);
+    } catch (error) {
+      if (error.code === "ENOENT") return res.status(404).json({ message: "NOK", error: "Product file not found" });
+      throw error;
+    }
+    const safeTitle = String(order.product.title || "product").replace(/[\\/:*?"<>|]/g, "_");
+    return res.download(fullPath, safeTitle + path.extname(fullPath));
   } catch (error) { next(error); }
 }
 
@@ -267,11 +282,19 @@ async function postEditProductSeller(req, res, next) {
     if (String(product.seller_id) !== String(req.user.id)) return res.status(403).json({ message: "forbidden" });
     const parsedPrice = Number(price);
     if (!title || !Number.isSafeInteger(parsedPrice) || parsedPrice <= 0) return res.status(400).json({ message: "NOK", error: "Invalid product data" });
+    const previousFilePath = product.file_path;
     const changes = { title: String(title).trim(), price: parsedPrice, description, category, status: "pending" };
     if (req.file) { changes.file_path = req.file.path; changes.file_size = String(req.file.size); }
     await product.update(changes);
+    if (req.file && previousFilePath !== req.file.path) {
+      const references = await Product.count({ where: { file_path: previousFilePath, id: { [Op.ne]: product.id } } });
+      if (references === 0) await removeUploadedFile(previousFilePath).catch(() => {});
+    }
     return res.json({ message: "ok" });
-  } catch (error) { next(error); }
+  } catch (error) {
+    if (req.file) await removeUploadedFile(req.file.path).catch(() => {});
+    next(error);
+  }
 }
 
 async function postSellerSales(req, res, next) {
