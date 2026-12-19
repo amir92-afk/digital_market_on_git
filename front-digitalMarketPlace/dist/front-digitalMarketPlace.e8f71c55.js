@@ -890,6 +890,7 @@ function signUp() {
             document.getElementById("regName").value = "";
             document.getElementById("regEmail").value = "";
             passwordInput.value = "";
+            passwordInput.setAttribute("aria-invalid", "false");
             clearFieldError("regPass", "regPassError");
             document.getElementById("registerModal").classList.add("hidden");
             document.getElementById("loginModal").classList.remove("hidden");
@@ -937,6 +938,10 @@ function login() {
             setFieldError("loginPass", "loginPassError", "\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
             return;
         }
+        document.getElementById("loginEmail").value = "";
+        passwordInput.value = "";
+        passwordInput.setAttribute("aria-invalid", "false");
+        clearFieldError("loginPass", "loginPassError");
         document.getElementById("loginModal").classList.add("hidden");
         localStorage.setItem("user", JSON.stringify(data.user));
         localStorage.setItem("token", JSON.stringify(data.token));
