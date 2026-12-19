@@ -752,6 +752,21 @@ document.addEventListener("DOMContentLoaded", ()=>{
     const logoutBtn = document.getElementById("logoutBtnnnn");
     const cartBtn = document.getElementById("cartBtn");
     const ticketBtn = document.getElementById("ticket");
+    const closeLoginBtn = document.getElementById("closeLogin");
+    const closeRegisterBtn = document.getElementById("closeReg");
+    closeLoginBtn.addEventListener("click", ()=>{
+        document.getElementById("loginModal").classList.add("hidden");
+        document.getElementById("loginEmail").value = "";
+        document.getElementById("loginPass").value = "";
+        clearFieldError("loginPass", "loginPassError");
+    });
+    closeRegisterBtn.addEventListener("click", ()=>{
+        document.getElementById("registerModal").classList.add("hidden");
+        document.getElementById("regName").value = "";
+        document.getElementById("regEmail").value = "";
+        document.getElementById("regPass").value = "";
+        clearFieldError("regPass", "regPassError");
+    });
     main();
     document.getElementById("dashboard").addEventListener("click", (e)=>{
         e.preventDefault();
