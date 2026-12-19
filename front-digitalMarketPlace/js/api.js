@@ -221,6 +221,7 @@ function login() {
 
     clearFieldError("loginPass", "loginPassError");
 
+    let data;
     try {
       const response = await authFetch("http://127.0.0.1:8080/auth/login", {
         method: "POST",
@@ -229,7 +230,7 @@ function login() {
         },
         body: JSON.stringify({ email, password }),
       });
-      const data = await response.json();
+      data = await response.json();
 
       if (!response.ok || data.message !== "ok") {
         setFieldError(
@@ -241,15 +242,20 @@ function login() {
         );
         return;
       }
+    } catch (error) {
+      setFieldError("loginPass", "loginPassError", "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
+      return;
+    }
 
-      document.getElementById("loginModal").classList.add("hidden");
-      localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("token", JSON.stringify(data.token));
-      document.getElementById("loginBtn").classList.add("hidden");
-      document.getElementById("registerBtn").classList.add("hidden");
-      document.getElementById("logoutBtnnnn").classList.remove("hidden");
-      checkRoleforCreateproduct(data.user);
+    document.getElementById("loginModal").classList.add("hidden");
+    localStorage.setItem("user", JSON.stringify(data.user));
+    localStorage.setItem("token", JSON.stringify(data.token));
+    document.getElementById("loginBtn").classList.add("hidden");
+    document.getElementById("registerBtn").classList.add("hidden");
+    document.getElementById("logoutBtnnnn").classList.remove("hidden");
+    checkRoleforCreateproduct(data.user);
 
+    try {
       const productsResponse = await authFetch("http://127.0.0.1:8080/product/products", {
         method: "GET",
       });
@@ -264,7 +270,7 @@ function login() {
         }
       });
     } catch (error) {
-      setFieldError("loginPass", "loginPassError", "ارتباط با سرور برقرار نشد. دوباره تلاش کنید.");
+      checkLoading();
     }
   };
 }
