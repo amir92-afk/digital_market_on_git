@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [master]
   push:
-    branches: [master, security/auth-hardening, chat-Edit]
+    branches: [master, security/auth-hardening, chat-Edit, prevent-duplicate-submissions]
 
 jobs:
   syntax:
