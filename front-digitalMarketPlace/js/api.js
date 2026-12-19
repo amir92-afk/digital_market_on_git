@@ -42,6 +42,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeLoginBtn = document.getElementById("closeLogin");
   const closeRegisterBtn = document.getElementById("closeReg");
 
+  document.getElementById("loginPass").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      document.getElementById("doLogin").click();
+    }
+  });
+
+  document.getElementById("regPass").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      document.getElementById("doRegister").click();
+    }
+  });
+
   closeLoginBtn.addEventListener("click", () => {
     document.getElementById("loginModal").classList.add("hidden");
     document.getElementById("loginEmail").value = "";
