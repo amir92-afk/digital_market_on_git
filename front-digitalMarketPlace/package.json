@@ -1,7 +1,7 @@
 {
   "scripts": {
-    "dev": "parcel *.html ",
-    "build": "parcel build *.html "
+    "dev": "parcel --no-cache *.html",
+    "build": "parcel build --no-cache *.html"
   },
   "dependencies": {
     "parcel": "^2.16.4"
