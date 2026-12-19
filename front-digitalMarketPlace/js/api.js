@@ -207,6 +207,7 @@ function signUp() {
       document.getElementById("regName").value = "";
       document.getElementById("regEmail").value = "";
       passwordInput.value = "";
+      passwordInput.setAttribute("aria-invalid", "false");
       clearFieldError("regPass", "regPassError");
       document.getElementById("registerModal").classList.add("hidden");
       document.getElementById("loginModal").classList.remove("hidden");
@@ -265,6 +266,10 @@ function login() {
       return;
     }
 
+    document.getElementById("loginEmail").value = "";
+    passwordInput.value = "";
+    passwordInput.setAttribute("aria-invalid", "false");
+    clearFieldError("loginPass", "loginPassError");
     document.getElementById("loginModal").classList.add("hidden");
     localStorage.setItem("user", JSON.stringify(data.user));
     localStorage.setItem("token", JSON.stringify(data.token));
