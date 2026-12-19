@@ -146,6 +146,7 @@ function signUp() {
   document.getElementById("registerModal").classList.remove("hidden");
   const btnSignup = document.getElementById("doRegister");
   const passwordInput = document.getElementById("regPass");
+  clearFieldError("regPass", "regPassError");
 
   passwordInput.oninput = () => {
     const password = passwordInput.value;
@@ -202,6 +203,7 @@ function login() {
   document.getElementById("loginModal").classList.remove("hidden");
   const btnLogin = document.getElementById("doLogin");
   const passwordInput = document.getElementById("loginPass");
+  clearFieldError("loginPass", "loginPassError");
 
   passwordInput.oninput = () => {
     if (passwordInput.value) clearFieldError("loginPass", "loginPassError");
