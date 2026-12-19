@@ -2081,4 +2081,21 @@ button {
 .ticket-admin-actions button:hover {
   background: #1d4ed8;
 }
+
+.field-error {
+  color: #dc2626;
+  text-align: right;
+  margin: -8px 0 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  display: block;
+}
+
+.field-error.hidden {
+  display: none;
+}
+
+.modal-content input[aria-invalid="true"] {
+  border-color: #dc2626;
+}
 /*# sourceMappingURL=admin-product.78cc32dd.css.map */

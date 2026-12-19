@@ -42,7 +42,8 @@
       <div class="modal-content">
         <h2>ورود</h2>
         <input id="loginEmail" type="email" placeholder="ایمیل">
-        <input id="loginPass" type="password" placeholder="رمز عبور">
+        <input id="loginPass" type="password" placeholder="رمز عبور" aria-describedby="loginPassError">
+        <small id="loginPassError" class="field-error hidden" role="alert" aria-live="polite"></small>
         <button id="doLogin" class="btn-primary">ورود</button>
         <button id="closeLogin" class="btn-secondary">انصراف</button>
       </div>
@@ -53,7 +54,8 @@
         <h2>ثبت‌نام</h2>
         <input id="regName" placeholder="نام کامل">
         <input id="regEmail" type="email" placeholder="ایمیل">
-        <input id="regPass" type="password" placeholder="رمز عبور">
+        <input id="regPass" type="password" placeholder="رمز عبور" aria-describedby="regPassError">
+        <small id="regPassError" class="field-error hidden" role="alert" aria-live="polite"></small>
         <button id="doRegister" class="btn-primary">ثبت‌نام</button>
         <button id="closeReg" class="btn-secondary">انصراف</button>
       </div>

@@ -810,84 +810,139 @@ function main() {
         document.getElementById("cartCount").textContent = 0;
     }
 }
+function setFieldError(inputId, errorId, message) {
+    const input = document.getElementById(inputId);
+    const error = document.getElementById(errorId);
+    if (!input || !error) return;
+    error.textContent = message;
+    error.classList.toggle("hidden", !message);
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+}
+function clearFieldError(inputId, errorId) {
+    setFieldError(inputId, errorId, "");
+}
+function getPasswordValidationError(password) {
+    if (!password) return "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.";
+    if (password.length < 8) return "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F.";
+    return "";
+}
+function getSignupPasswordError(data) {
+    const validationError = Array.isArray(data.errors) ? data.errors.find((item)=>item.path === "password" || item.param === "password") : null;
+    if (validationError) return "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F.";
+    return data.error && /password/i.test(data.error) ? "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F." : "\u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u0644\u0637\u0641\u0627\u064B \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0648\u0627\u0631\u062F\u0634\u062F\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.";
+}
 function signUp() {
     document.getElementById("registerModal").classList.remove("hidden");
     const btnSignup = document.getElementById("doRegister");
-    btnSignup.addEventListener("click", ()=>{
-        const name = document.getElementById("regName").value;
-        const email = document.getElementById("regEmail").value;
-        const password = document.getElementById("regPass").value;
-        (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/signup", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                name: name,
-                email: email,
-                password: password
-            })
-        }).then((res)=>{
-            return res.json();
-        }).then((data)=>{
-            if (data.message !== "ok") return new Error("invalid signup");
-            // const user = JSON.parse(localStorage.getItem("user"));
-            // checkRoleforCreateproduct(user);
+    const passwordInput = document.getElementById("regPass");
+    clearFieldError("regPass", "regPassError");
+    passwordInput.oninput = ()=>{
+        const password = passwordInput.value;
+        if (!password) {
+            clearFieldError("regPass", "regPassError");
+            return;
+        }
+        setFieldError("regPass", "regPassError", getPasswordValidationError(password));
+    };
+    btnSignup.onclick = async ()=>{
+        const name = document.getElementById("regName").value.trim();
+        const email = document.getElementById("regEmail").value.trim();
+        const password = passwordInput.value;
+        const passwordError = getPasswordValidationError(password);
+        if (passwordError) {
+            setFieldError("regPass", "regPassError", passwordError);
+            passwordInput.focus();
+            return;
+        }
+        clearFieldError("regPass", "regPassError");
+        try {
+            const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/signup", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    name,
+                    email,
+                    password
+                })
+            });
+            const data = await response.json();
+            if (!response.ok || data.message !== "ok") {
+                setFieldError("regPass", "regPassError", getSignupPasswordError(data));
+                return;
+            }
             document.getElementById("regName").value = "";
             document.getElementById("regEmail").value = "";
-            document.getElementById("regPass").value = "";
+            passwordInput.value = "";
+            clearFieldError("regPass", "regPassError");
             document.getElementById("registerModal").classList.add("hidden");
             document.getElementById("loginModal").classList.remove("hidden");
             login();
-        });
-    });
+        } catch (error) {
+            setFieldError("regPass", "regPassError", "\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        }
+    };
 }
 function login() {
     document.getElementById("loginModal").classList.remove("hidden");
     const btnLogin = document.getElementById("doLogin");
-    btnLogin.addEventListener("click", ()=>{
-        const email = document.getElementById("loginEmail").value;
-        const password = document.getElementById("loginPass").value;
-        (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/login", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                email: email,
-                password: password
-            })
-        }).then((res)=>{
-            return res.json();
-        }).then((data)=>{
-            if (data.message === "ok") {
-                document.getElementById("loginModal").classList.add("hidden");
-                localStorage.setItem("user", JSON.stringify(data.user));
-                localStorage.setItem("token", JSON.stringify(data.token));
-                document.getElementById("loginModal").classList.add("hidden");
-                document.getElementById("loginBtn").classList.add("hidden");
-                document.getElementById("registerBtn").classList.add("hidden");
-                document.getElementById("logoutBtnnnn").classList.remove("hidden");
-                (0, _servicesJs.checkRoleforCreateproduct)(data.user);
-                if (data.user.role !== "admin") (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
-                    method: "GET"
-                }).then((res)=>res.json()).then((data)=>{
-                    document.getElementById("productsGrid").innerHTML = "";
-                    data.forEach((products)=>{
-                        (0, _cartJs.createProduct)(products);
-                    });
-                });
-                else (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
-                    method: "GET"
-                }).then((res)=>res.json()).then((data)=>{
-                    document.getElementById("productsGrid").innerHTML = "";
-                    data.forEach((products)=>{
-                        (0, _cartJs.createProductAdmin)(products);
-                    });
-                });
+    const passwordInput = document.getElementById("loginPass");
+    clearFieldError("loginPass", "loginPassError");
+    passwordInput.oninput = ()=>{
+        if (passwordInput.value) clearFieldError("loginPass", "loginPassError");
+    };
+    btnLogin.onclick = async ()=>{
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = passwordInput.value;
+        if (!password) {
+            setFieldError("loginPass", "loginPassError", "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.");
+            passwordInput.focus();
+            return;
+        }
+        clearFieldError("loginPass", "loginPassError");
+        let data;
+        try {
+            const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    email,
+                    password
+                })
+            });
+            data = await response.json();
+            if (!response.ok || data.message !== "ok") {
+                setFieldError("loginPass", "loginPassError", response.status === 401 ? "\u0627\u06CC\u0645\u06CC\u0644 \u06CC\u0627 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0627\u0634\u062A\u0628\u0627\u0647 \u0627\u0633\u062A." : "\u0648\u0631\u0648\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0648\u0627\u0631\u062F\u0634\u062F\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.");
+                return;
             }
-        });
-    });
+        } catch (error) {
+            setFieldError("loginPass", "loginPassError", "\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+            return;
+        }
+        document.getElementById("loginModal").classList.add("hidden");
+        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("token", JSON.stringify(data.token));
+        document.getElementById("loginBtn").classList.add("hidden");
+        document.getElementById("registerBtn").classList.add("hidden");
+        document.getElementById("logoutBtnnnn").classList.remove("hidden");
+        (0, _servicesJs.checkRoleforCreateproduct)(data.user);
+        try {
+            const productsResponse = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
+                method: "GET"
+            });
+            const products = await productsResponse.json();
+            document.getElementById("productsGrid").innerHTML = "";
+            products.forEach((product)=>{
+                if (data.user.role !== "admin") (0, _cartJs.createProduct)(product);
+                else (0, _cartJs.createProductAdmin)(product);
+            });
+        } catch (error) {
+            (0, _servicesJs.checkLoading)();
+        }
+    };
 }
 function logOut() {
     localStorage.removeItem("token");
@@ -1139,8 +1194,57 @@ exports.export = function(dest, destName, get) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "authFetch", ()=>authFetch);
+const inFlightRequests = new Map();
+const recentKeys = new Map();
+const KEY_LIFETIME_MS = 120000;
+function getRequestBodySignature(body) {
+    if (body === undefined || body === null) return "";
+    if (typeof FormData !== "undefined" && body instanceof FormData) {
+        const entries = Array.from(body.entries()).map(([name, value])=>{
+            if (value && typeof value === "object" && "name" in value && "size" in value) return [
+                name,
+                value.name,
+                value.size,
+                value.type,
+                value.lastModified
+            ];
+            return [
+                name,
+                String(value)
+            ];
+        });
+        entries.sort((a, b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+        return JSON.stringify(entries);
+    }
+    if (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) return body.toString();
+    if (typeof body === "string") return body;
+    try {
+        return JSON.stringify(body);
+    } catch (_) {
+        return String(body);
+    }
+}
+function getActionButton() {
+    const active = document.activeElement;
+    if (!active) return null;
+    if (active.matches("button, input[type='submit'], input[type='button']")) return active;
+    const form = active.closest && active.closest("form");
+    return form ? form.querySelector("button[type='submit'], button:not([type]), input[type='submit']") : null;
+}
+function lockActionButton(button) {
+    if (!button || button.disabled) return ()=>{};
+    const originalText = button.textContent;
+    button.disabled = true;
+    if (button.textContent.trim()) button.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u067E\u0631\u062F\u0627\u0632\u0634...";
+    return ()=>{
+        if (!button.isConnected) return;
+        button.disabled = false;
+        button.textContent = originalText;
+    };
+}
 async function authFetch(input, init = {}) {
-    const headers = new Headers(init.headers || {});
+    const isRequest = typeof Request !== "undefined" && input instanceof Request;
+    const headers = new Headers(init.headers || (isRequest ? input.headers : undefined));
     let token = localStorage.getItem("token");
     if (token) {
         try {
@@ -1148,10 +1252,44 @@ async function authFetch(input, init = {}) {
         } catch (_) {}
         if (typeof token === "string" && token) headers.set("Authorization", `Bearer ${token}`);
     }
-    return fetch(input, {
+    const method = String(init.method || (isRequest ? input.method : "GET")).toUpperCase();
+    const url = typeof input === "string" ? input : input.url;
+    const body = init.body;
+    const signature = JSON.stringify([
+        method,
+        url,
+        getRequestBodySignature(body)
+    ]);
+    const existing = inFlightRequests.get(signature);
+    if (existing) return existing.then((response)=>response.clone());
+    const isSafeMethod = [
+        "GET",
+        "HEAD",
+        "OPTIONS"
+    ].includes(method);
+    if (!isSafeMethod) {
+        let cached = recentKeys.get(signature);
+        if (!cached || cached.expiresAt <= Date.now()) {
+            const key = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+            cached = {
+                key,
+                expiresAt: Date.now() + KEY_LIFETIME_MS
+            };
+            recentKeys.set(signature, cached);
+        }
+        headers.set("Idempotency-Key", cached.key);
+    }
+    const releaseButton = lockActionButton(getActionButton());
+    const request = fetch(input, {
         ...init,
+        method,
         headers
+    }).finally(()=>{
+        releaseButton();
+        inFlightRequests.delete(signature);
     });
+    inFlightRequests.set(signature, request);
+    return request.then((response)=>response.clone());
 }
 
 },{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"ln0YA":[function(require,module,exports,__globalThis) {
