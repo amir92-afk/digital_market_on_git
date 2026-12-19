@@ -4,6 +4,8 @@ const Product = require("./Product.Model");
 const Order = require("./Order.Model");
 const Review = require("./Review.Model");
 const Ticket = require("./Ticket.Model");
+const IdempotencyRequest = require("./IdempotencyRequest.Model");
+
 User.hasMany(Product, { as: "products", foreignKey: "seller_id" });
 User.hasMany(Order, { as: "orders", foreignKey: "buyer_id" });
 User.hasMany(Review, { as: "reviews", foreignKey: "user_id" });
@@ -17,11 +19,13 @@ Review.belongsTo(User, { as: "user", foreignKey: "user_id" });
 Review.belongsTo(Product, { as: "product", foreignKey: "product_id" });
 Ticket.belongsTo(User, { as: "user", foreignKey: "user_id" });
 Ticket.belongsTo(User, { as: "admin", foreignKey: "answered_by" });
+
 module.exports = {
   sequelize,
   User,
   Product,
   Order,
   Review,
-  Ticket
+  Ticket,
+  IdempotencyRequest,
 };
