@@ -715,7 +715,9 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 
 },{}],"3UO6K":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
+let pendingDeleteProduct = null;
 document.addEventListener("DOMContentLoaded", ()=>{
+    setupDeleteModal();
     const pending_btn = document.getElementById("pending-btn");
     const all_product_btn = document.getElementById("all-product");
     const all_user_btn = document.getElementById("all-user");
@@ -915,22 +917,7 @@ function createAllProducts(products) {
             window.location.href = `edit-product.html?id=${product.id}`;
         });
         btn_delete.addEventListener("click", ()=>{
-            (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/delete-product/${product.id}`, {
-                method: "DELETE"
-            }).then((res)=>{
-                return res.json();
-            }).then((data)=>{
-                if (data.message === "ok") // allProducts();
-                (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/getAllProductAdmin", {
-                    method: "GET",
-                    headers: {
-                        "Content-Type": "application/json"
-                    }
-                }).then((res)=>res.json()).then((data)=>{
-                    allProducts.innerHTML = "";
-                    createAllProducts(data);
-                });
-            });
+            openDeleteModal(product);
         });
         //Append child
         div_product_card.appendChild(div_product_title);
@@ -943,6 +930,60 @@ function createAllProducts(products) {
         div_product_card.appendChild(div_product_actions);
         allProducts.appendChild(div_product_card);
     });
+}
+function setupDeleteModal() {
+    const modal = document.getElementById("deleteModal");
+    const closeButton = document.getElementById("closeModalBtn");
+    const cancelButton = document.getElementById("cancelDeleteBtn");
+    const confirmButton = document.getElementById("confirmDeleteBtn");
+    closeButton.addEventListener("click", closeDeleteModal);
+    cancelButton.addEventListener("click", closeDeleteModal);
+    confirmButton.addEventListener("click", confirmDeleteProduct);
+    modal.addEventListener("click", (event)=>{
+        if (event.target === modal) closeDeleteModal();
+    });
+    document.addEventListener("keydown", (event)=>{
+        if (event.key === "Escape" && !modal.classList.contains("hidden")) closeDeleteModal();
+    });
+}
+function openDeleteModal(product) {
+    pendingDeleteProduct = product;
+    document.getElementById("deleteProductTitle").textContent = product.title;
+    document.getElementById("deleteModalError").textContent = "";
+    document.getElementById("confirmDeleteBtn").disabled = false;
+    document.getElementById("confirmDeleteBtn").textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    document.getElementById("deleteModal").classList.remove("hidden");
+}
+function closeDeleteModal() {
+    document.getElementById("deleteModal").classList.add("hidden");
+    document.getElementById("confirmDeleteBtn").disabled = false;
+    document.getElementById("confirmDeleteBtn").textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    pendingDeleteProduct = null;
+}
+async function confirmDeleteProduct() {
+    if (!pendingDeleteProduct) return;
+    const productId = pendingDeleteProduct.id;
+    const confirmButton = document.getElementById("confirmDeleteBtn");
+    const errorMessage = document.getElementById("deleteModalError");
+    confirmButton.disabled = true;
+    confirmButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062D\u0630\u0641...";
+    errorMessage.textContent = "";
+    try {
+        const response = await (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/delete-product/${encodeURIComponent(productId)}`, {
+            method: "DELETE"
+        });
+        const data = await response.json().catch(()=>({}));
+        if (!response.ok || data.message !== "ok") throw new Error(data.message || "\u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        closeDeleteModal();
+        allproducts();
+    } catch (error) {
+        errorMessage.textContent = error.message || "\u062E\u0637\u0627\u06CC\u06CC \u0647\u0646\u06AF\u0627\u0645 \u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0631\u062E \u062F\u0627\u062F.";
+    } finally{
+        if (!document.getElementById("deleteModal").classList.contains("hidden")) {
+            confirmButton.disabled = false;
+            confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+        }
+    }
 }
 function allusers(users) {
     //   <table class="users-table">
