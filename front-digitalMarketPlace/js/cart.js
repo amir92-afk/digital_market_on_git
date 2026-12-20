@@ -1,6 +1,182 @@
 import { authFetch } from "./authFetch.js";
 import { formatPrice } from "./price-format.js";
 const user = JSON.parse(localStorage.getItem("user"));
+
+let pendingProductDeletion = null;
+let productDeletionInProgress = false;
+
+function ensureProductDeleteModal() {
+  let modal = document.getElementById("productDeleteModal");
+  if (modal) return modal;
+
+  modal = document.createElement("div");
+  modal.id = "productDeleteModal";
+  modal.className = "modal-overlay hidden";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-labelledby", "productDeleteModalTitle");
+
+  const container = document.createElement("div");
+  container.className = "modal-container";
+
+  const header = document.createElement("div");
+  header.className = "modal-header";
+
+  const heading = document.createElement("h3");
+  heading.id = "productDeleteModalTitle";
+  heading.textContent = "🗑️ حذف محصول";
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.className = "modal-close";
+  closeButton.setAttribute("aria-label", "بستن");
+  closeButton.textContent = "×";
+
+  const body = document.createElement("div");
+  body.className = "modal-body";
+
+  const question = document.createElement("p");
+  question.append("آیا از حذف محصول ");
+  const productTitle = document.createElement("strong");
+  productTitle.id = "productDeleteModalName";
+  question.append(productTitle, " مطمئن هستید؟");
+
+  const warning = document.createElement("p");
+  warning.className = "warning-text";
+  warning.textContent = "این عمل غیرقابل بازگشت است.";
+
+  const error = document.createElement("p");
+  error.id = "productDeleteModalError";
+  error.className = "delete-modal-error";
+  error.setAttribute("role", "alert");
+
+  const footer = document.createElement("div");
+  footer.className = "modal-footer";
+
+  const confirmButton = document.createElement("button");
+  confirmButton.type = "button";
+  confirmButton.id = "productDeleteModalConfirm";
+  confirmButton.className = "delete-confirm-btn";
+  confirmButton.textContent = "بله، حذف شود";
+
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.id = "productDeleteModalCancel";
+  cancelButton.className = "delete-cancel-btn";
+  cancelButton.textContent = "انصراف";
+
+  header.append(heading, closeButton);
+  body.append(question, warning, error);
+  footer.append(confirmButton, cancelButton);
+  container.append(header, body, footer);
+  modal.appendChild(container);
+  document.body.appendChild(modal);
+
+  closeButton.addEventListener("click", closeProductDeleteModal);
+  cancelButton.addEventListener("click", closeProductDeleteModal);
+  confirmButton.addEventListener("click", confirmProductDeletion);
+
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) closeProductDeleteModal();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+      closeProductDeleteModal();
+    }
+  });
+
+  return modal;
+}
+
+function openProductDeleteModal(product) {
+  const modal = ensureProductDeleteModal();
+  pendingProductDeletion = product;
+  productDeletionInProgress = false;
+  document.getElementById("productDeleteModalName").textContent = product.title;
+  document.getElementById("productDeleteModalError").textContent = "";
+
+  const confirmButton = document.getElementById("productDeleteModalConfirm");
+  confirmButton.disabled = false;
+  confirmButton.textContent = "بله، حذف شود";
+
+  modal.classList.remove("hidden");
+}
+
+function closeProductDeleteModal() {
+  if (productDeletionInProgress) return;
+
+  const modal = document.getElementById("productDeleteModal");
+  if (modal) modal.classList.add("hidden");
+  pendingProductDeletion = null;
+}
+
+async function confirmProductDeletion() {
+  if (!pendingProductDeletion || productDeletionInProgress) return;
+
+  productDeletionInProgress = true;
+  const productId = pendingProductDeletion.id;
+  const confirmButton = document.getElementById("productDeleteModalConfirm");
+  const cancelButton = document.getElementById("productDeleteModalCancel");
+  const closeButton = document.querySelector("#productDeleteModal .modal-close");
+  const error = document.getElementById("productDeleteModalError");
+
+  confirmButton.disabled = true;
+  cancelButton.disabled = true;
+  closeButton.disabled = true;
+  confirmButton.textContent = "در حال حذف...";
+  error.textContent = "";
+
+  try {
+    const response = await authFetch(`http://127.0.0.1:8080/product/delete-product/${encodeURIComponent(productId)}`, {
+      method: "DELETE",
+    });
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || result.message !== "ok") {
+      throw new Error(result.message || "حذف محصول انجام نشد. دوباره تلاش کنید.");
+    }
+
+    productDeletionInProgress = false;
+    document.getElementById("productDeleteModal").classList.add("hidden");
+    pendingProductDeletion = null;
+    await refreshHomepageProducts();
+  } catch (deleteError) {
+    error.textContent = deleteError.message || "خطایی هنگام حذف محصول رخ داد.";
+    productDeletionInProgress = false;
+    confirmButton.disabled = false;
+    cancelButton.disabled = false;
+    closeButton.disabled = false;
+    confirmButton.textContent = "بله، حذف شود";
+  }
+}
+
+async function refreshHomepageProducts() {
+  const productsGrid = document.getElementById("productsGrid");
+  if (!productsGrid) return;
+
+  try {
+    const response = await authFetch("http://127.0.0.1:8080/product/products", {
+      method: "GET",
+    });
+    if (!response.ok) throw new Error("دریافت دوباره محصولات ناموفق بود.");
+
+    const products = await response.json();
+    productsGrid.innerHTML = "";
+
+    const currentUser = JSON.parse(localStorage.getItem("user"));
+    products.forEach((product) => {
+      if (currentUser?.role === "admin") {
+        createProductAdmin(product);
+      } else {
+        createProduct(product);
+      }
+    });
+  } catch (error) {
+    console.error("خطا در به‌روزرسانی فهرست محصولات:", error);
+  }
+}
+
 export function createProduct(data) {
   const productsGrid = document.getElementById("productsGrid");
   const loading = productsGrid.querySelector(".loading");
@@ -48,25 +224,7 @@ export function createProduct(data) {
     window.location.href = `edit-product.html?id=${data.id}`;
   });
   buttonDelete.addEventListener("click", () => {
-    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`, { method: "DELETE" })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        console.log(data);
-        if (data.message === "ok") {
-          authFetch("http://127.0.0.1:8080/product/products")
-            .then((res) => {
-              return res.json();
-            })
-            .then((data) => {
-              productsGrid.innerHTML = "";
-              data.forEach((element) => {
-                createProduct(element);
-              });
-            });
-        }
-      });
+    openProductDeleteModal(data);
   });
   buttonBuy.addEventListener("click", () => {
     // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
@@ -151,25 +309,7 @@ export function createProductAdmin(data) {
     window.location.href = `edit-product.html?id=${data.id}`;
   });
   buttonDelete.addEventListener("click", () => {
-    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`, { method: "DELETE" })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        console.log(data);
-        if (data.message === "ok") {
-          authFetch("http://127.0.0.1:8080/product/products")
-            .then((res) => {
-              return res.json();
-            })
-            .then((data) => {
-              productsGrid.innerHTML = "";
-              data.forEach((element) => {
-                createProduct(element);
-              });
-            });
-        }
-      });
+    openProductDeleteModal(data);
   });
   buttonBuy.addEventListener("click", () => {
     // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
