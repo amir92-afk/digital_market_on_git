@@ -35,7 +35,18 @@
 
         <div class="form-group">
           <label>قیمت (تومان)</label>
-          <input type="number" id="price" required />
+          <div class="price-input-wrap">
+            <input
+              type="text"
+              id="price"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="مثلاً ۲۵۰٬۰۰۰"
+              aria-describedby="priceUnit"
+              required
+            />
+            <span id="priceUnit" class="price-input-unit">تومان</span>
+          </div>
         </div>
 
         <div class="form-group">
