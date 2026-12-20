@@ -1,6 +1,16 @@
 import { authFetch } from "./authFetch.js";
+import { formatPrice, formatPriceInput, toPriceDigits } from "./price-format.js";
 //inside newProduct.html
 const productForm = document.getElementById("productForm");
+const priceInput = document.getElementById("price");
+
+if (priceInput) {
+  priceInput.addEventListener("input", () => {
+    formatPriceInput(priceInput);
+    priceInput.setCustomValidity("");
+  });
+}
+
 if (productForm) {
   productForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -9,7 +19,14 @@ if (productForm) {
   function newProduct() {
     const user = JSON.parse(localStorage.getItem("user"));
     const title = document.getElementById("title").value;
-    const price = document.getElementById("price").value;
+    const price = toPriceDigits(priceInput.value);
+    const numericPrice = Number(price);
+
+    if (!price || !Number.isSafeInteger(numericPrice) || numericPrice <= 0) {
+      priceInput.setCustomValidity("قیمت را به‌صورت یک عدد صحیح بزرگ‌تر از صفر وارد کنید.");
+      priceInput.reportValidity();
+      return;
+    }
     const category = document.getElementById("category").value;
     const description = document.getElementById("description").value;
     const sellerid = user.id;
@@ -127,7 +144,7 @@ function productDetail() {
         document.getElementById("downloadCount").textContent =
           data.download_count;
         document.getElementById("productPrice").textContent =
-          data.price + " تومان ";
+          formatPrice(data.price);
         document.getElementById("productDesc").textContent = data.description;
       });
   }
