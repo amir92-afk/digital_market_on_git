@@ -1,15 +1,19 @@
-function toPriceDigits(value) {
+function normalizeNumericValue(value) {
   return String(value ?? "")
     .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
     .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-    .replace(/\D/g, "");
+    .replace(/[٬,]/g, "")
+    .trim();
+}
+
+export function toPriceDigits(value) {
+  return normalizeNumericValue(value).replace(/\D/g, "");
 }
 
 export function formatPrice(value) {
-  const digits = toPriceDigits(value);
-  if (!digits) return "۰ تومان";
-  const amount = Number(digits);
-  if (!Number.isFinite(amount)) return "نامشخص";
+  const normalized = normalizeNumericValue(value);
+  const amount = Number(normalized);
+  if (!normalized || !Number.isFinite(amount)) return "نامشخص";
   return new Intl.NumberFormat("fa-IR", { maximumFractionDigits: 0 }).format(amount) + " تومان";
 }
 
