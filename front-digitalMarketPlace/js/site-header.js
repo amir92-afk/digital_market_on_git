@@ -50,9 +50,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const cartCount = document.createElement("span");
     cartCount.className = "header-cart-count";
-    cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
+    const refreshCartCount = () => {
+      cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
+    };
+    refreshCartCount();
     cartLink.appendChild(cartCount);
     actions.appendChild(cartLink);
+    window.addEventListener("cartUpdated", refreshCartCount);
+    window.addEventListener("storage", refreshCartCount);
 
     if (isLoggedIn) {
       actions.appendChild(createHeaderLink("داشبورد", "dashboard.html", "primary"));
