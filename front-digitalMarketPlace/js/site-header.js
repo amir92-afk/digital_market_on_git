@@ -43,6 +43,17 @@ document.addEventListener("DOMContentLoaded", () => {
     actions.replaceChildren();
     actions.appendChild(createHeaderLink("صفحه اصلی", "index.html"));
 
+    const cartLink = createHeaderLink("🛒", "cartOrder.html");
+    cartLink.classList.add("header-cart-link");
+    cartLink.setAttribute("aria-label", "سبد خرید");
+    cartLink.setAttribute("title", "سبد خرید");
+
+    const cartCount = document.createElement("span");
+    cartCount.className = "header-cart-count";
+    cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
+    cartLink.appendChild(cartCount);
+    actions.appendChild(cartLink);
+
     if (isLoggedIn) {
       actions.appendChild(createHeaderLink("داشبورد", "dashboard.html", "primary"));
       actions.appendChild(
@@ -52,13 +63,6 @@ document.addEventListener("DOMContentLoaded", () => {
           "primary",
         ),
       );
-
-      const cartLink = createHeaderLink("سبد خرید", "cartOrder.html");
-      const cartCount = document.createElement("span");
-      cartCount.className = "header-cart-count";
-      cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
-      cartLink.appendChild(cartCount);
-      actions.appendChild(cartLink);
 
       const name = document.createElement("span");
       name.className = "header-user-name";
