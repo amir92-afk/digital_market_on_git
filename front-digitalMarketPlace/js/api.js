@@ -100,6 +100,9 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = "admin-ticket.html";
     }
   });
+
+  if (window.location.hash === "#login") login();
+  if (window.location.hash === "#register") signUp();
 });
 function main() {
   const currentUser = JSON.parse(localStorage.getItem("user"));
