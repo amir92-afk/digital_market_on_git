@@ -2543,3 +2543,9 @@ header .header-buttons > #cartBtn #cartCount {
     font-size: 21px;
   }
 }
+
+
+header .header-buttons > .hidden,
+header .header-buttons .hidden {
+  display: none !important;
+}
