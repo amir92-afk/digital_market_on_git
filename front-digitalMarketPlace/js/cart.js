@@ -6,91 +6,40 @@ let pendingProductDeletion = null;
 let productDeletionInProgress = false;
 
 function ensureProductDeleteModal() {
-  let modal = document.getElementById("productDeleteModal");
-  if (modal) return modal;
+  const modal = document.getElementById("productDeleteModal");
+  if (!modal) return null;
 
-  modal = document.createElement("div");
-  modal.id = "productDeleteModal";
-  modal.className = "modal-overlay hidden";
-  modal.setAttribute("role", "dialog");
-  modal.setAttribute("aria-modal", "true");
-  modal.setAttribute("aria-labelledby", "productDeleteModalTitle");
+  if (modal.dataset.eventsBound !== "true") {
+    const closeButton = modal.querySelector(".modal-close");
+    const cancelButton = document.getElementById("productDeleteModalCancel");
+    const confirmButton = document.getElementById("productDeleteModalConfirm");
 
-  const container = document.createElement("div");
-  container.className = "modal-container";
+    closeButton.addEventListener("click", closeProductDeleteModal);
+    cancelButton.addEventListener("click", closeProductDeleteModal);
+    confirmButton.addEventListener("click", confirmProductDeletion);
 
-  const header = document.createElement("div");
-  header.className = "modal-header";
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal) closeProductDeleteModal();
+    });
 
-  const heading = document.createElement("h3");
-  heading.id = "productDeleteModalTitle";
-  heading.textContent = "🗑️ حذف محصول";
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+        closeProductDeleteModal();
+      }
+    });
 
-  const closeButton = document.createElement("button");
-  closeButton.type = "button";
-  closeButton.className = "modal-close";
-  closeButton.setAttribute("aria-label", "بستن");
-  closeButton.textContent = "×";
-
-  const body = document.createElement("div");
-  body.className = "modal-body";
-
-  const question = document.createElement("p");
-  question.append("آیا از حذف محصول ");
-  const productTitle = document.createElement("strong");
-  productTitle.id = "productDeleteModalName";
-  question.append(productTitle, " مطمئن هستید؟");
-
-  const warning = document.createElement("p");
-  warning.className = "warning-text";
-  warning.textContent = "این عمل غیرقابل بازگشت است.";
-
-  const error = document.createElement("p");
-  error.id = "productDeleteModalError";
-  error.className = "delete-modal-error";
-  error.setAttribute("role", "alert");
-
-  const footer = document.createElement("div");
-  footer.className = "modal-footer";
-
-  const confirmButton = document.createElement("button");
-  confirmButton.type = "button";
-  confirmButton.id = "productDeleteModalConfirm";
-  confirmButton.className = "delete-confirm-btn";
-  confirmButton.textContent = "بله، حذف شود";
-
-  const cancelButton = document.createElement("button");
-  cancelButton.type = "button";
-  cancelButton.id = "productDeleteModalCancel";
-  cancelButton.className = "delete-cancel-btn";
-  cancelButton.textContent = "انصراف";
-
-  header.append(heading, closeButton);
-  body.append(question, warning, error);
-  footer.append(confirmButton, cancelButton);
-  container.append(header, body, footer);
-  modal.appendChild(container);
-  document.body.appendChild(modal);
-
-  closeButton.addEventListener("click", closeProductDeleteModal);
-  cancelButton.addEventListener("click", closeProductDeleteModal);
-  confirmButton.addEventListener("click", confirmProductDeletion);
-
-  modal.addEventListener("click", (event) => {
-    if (event.target === modal) closeProductDeleteModal();
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !modal.classList.contains("hidden")) {
-      closeProductDeleteModal();
-    }
-  });
+    modal.dataset.eventsBound = "true";
+  }
 
   return modal;
 }
 
 function openProductDeleteModal(product) {
   const modal = ensureProductDeleteModal();
+  if (!modal) {
+    alert("پنجره تأیید حذف بارگذاری نشده است. صفحه را دوباره بارگذاری کنید.");
+    return;
+  }
   pendingProductDeletion = product;
   productDeletionInProgress = false;
   document.getElementById("productDeleteModalName").textContent = product.title;
@@ -220,6 +169,7 @@ export function createProduct(data) {
   buttonBuy.textContent = "افزودن به سبدخرید";
   buttonEdit.textContent = "ویرایش";
   buttonDelete.textContent = "حذف";
+  buttonDelete.type = "button";
   //Add Event
   buttonDetail.addEventListener("click", () => {
     window.location.href = `product.html?id=${data.id}`;
