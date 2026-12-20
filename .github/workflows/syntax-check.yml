@@ -32,3 +32,23 @@ jobs:
         run: npm ci --prefix front-digitalMarketPlace
       - name: Build every frontend page with Parcel
         run: npm run build --prefix front-digitalMarketPlace
+      - name: Set up headless Chrome
+        uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
+      - name: Test product deletion dialog in Chrome
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --directory front-digitalMarketPlace >/tmp/digital-market-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in {1..20}; do
+            if curl -fsS http://127.0.0.1:8765/tests/product-delete-dialog.html >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/product-delete-dialog.html > /tmp/product-delete-dialog-test.html
+          grep -q 'data-test-result="passed"' /tmp/product-delete-dialog-test.html
+          grep 'همه آزمون‌های مودال حذف محصول موفق شدند' /tmp/product-delete-dialog-test.html
