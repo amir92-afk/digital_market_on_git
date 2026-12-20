@@ -8,6 +8,7 @@ const { Json } = require("sequelize/lib/utils");
 router.get("/products", productController.getAllProducts);
 router.get("/product/:id", productController.getProductById);
 router.get("/checkpayment", productController.checkpayment);
+router.get("/payment-result/:authority", authenticate, productController.getPaymentResult);
 
 router.post("/payment", authenticate, productController.doPayment);
 router.post("/create-order", authenticate, productController.postCreateOrder);
