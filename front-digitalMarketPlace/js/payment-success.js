@@ -44,6 +44,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       products.appendChild(item);
     });
 
+    clearPurchasedCart();
     state.hidden = true;
     content.hidden = false;
     startRedirectCountdown();
