@@ -22,6 +22,10 @@ const Order = sequelize.define(
       type: DataTypes.STRING(100),
       allowNull: true,
     },
+    transaction_ref: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
     buyer_id: {
       type: DataTypes.INTEGER,
       allowNull: false,
