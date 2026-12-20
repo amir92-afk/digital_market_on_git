@@ -63,7 +63,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const detailbtn = document.getElementById("detailbtn");
   const similarbtn = document.getElementById("similarbtn");
   const addToCartBtn = document.getElementById("addToCartBtn");
-  // const buyNowBtn = document.getElementById("buyNowBtn");
+  if (!reviewbtn || !detailbtn || !similarbtn || !addToCartBtn) return;
   detailbtn.addEventListener("click", () => {
     detailbtn.classList.add("active");
     reviewbtn.classList.remove("active");
@@ -372,4 +372,5 @@ function fixorder(data) {
 
   // 4. ذخیره مجدد در localStorage
   localStorage.setItem("order", JSON.stringify(orders));
+  window.dispatchEvent(new Event("cartUpdated"));
 }
