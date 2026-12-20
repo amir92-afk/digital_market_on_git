@@ -1574,7 +1574,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 2000;
   visibility: visible;
   opacity: 1;
   transition: opacity 0.2s ease;
@@ -1619,6 +1619,16 @@ button {
   color: #dc2626;
   font-size: 13px;
   margin-top: 10px;
+}
+.delete-modal-error {
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 10px;
+}
+.delete-confirm-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 .modal-footer {
   display: flex;
