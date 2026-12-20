@@ -743,6 +743,10 @@ document.addEventListener("DOMContentLoaded", async ()=>{
             item.append(title, amount);
             products.appendChild(item);
         });
+        document.getElementById("paymentHeading").textContent = "\u067E\u0631\u062F\u0627\u062E\u062A \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0627\u0646\u062C\u0627\u0645 \u0634\u062F";
+        document.getElementById("paymentDescription").textContent = "\u0633\u0641\u0627\u0631\u0634 \u0634\u0645\u0627 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u062B\u0628\u062A \u0634\u062F. \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062A\u0631\u0627\u06A9\u0646\u0634 \u0648 \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u062E\u0631\u06CC\u062F\u0627\u0631\u06CC\u200C\u0634\u062F\u0647 \u062F\u0631 \u0627\u062F\u0627\u0645\u0647 \u0646\u0645\u0627\u06CC\u0634 \u062F\u0627\u062F\u0647 \u0645\u06CC\u200C\u0634\u0648\u062F.";
+        document.getElementById("paymentSuccessIcon").hidden = false;
+        clearPurchasedCart();
         state.hidden = true;
         content.hidden = false;
         startRedirectCountdown();
@@ -750,11 +754,27 @@ document.addEventListener("DOMContentLoaded", async ()=>{
         showError(error.message || "\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u067E\u0631\u062F\u0627\u062E\u062A.");
     }
     function showError(message) {
+        document.getElementById("paymentHeading").textContent = "\u0646\u062A\u06CC\u062C\u0647 \u067E\u0631\u062F\u0627\u062E\u062A \u0642\u0627\u0628\u0644 \u062A\u0623\u06CC\u06CC\u062F \u0646\u06CC\u0633\u062A";
+        document.getElementById("paymentDescription").textContent = "\u062A\u0627 \u0632\u0645\u0627\u0646\u06CC \u06A9\u0647 \u0633\u0631\u0648\u0631 \u067E\u0631\u062F\u0627\u062E\u062A \u0631\u0627 \u062A\u0623\u06CC\u06CC\u062F \u0646\u06A9\u0646\u062F\u060C \u0633\u0628\u062F \u062E\u0631\u06CC\u062F \u0634\u0645\u0627 \u067E\u0627\u06A9 \u0646\u0645\u06CC\u200C\u0634\u0648\u062F.";
         state.hidden = false;
         state.classList.add("error");
         state.textContent = message;
     }
 });
+function clearPurchasedCart() {
+    localStorage.removeItem("order");
+    localStorage.removeItem("total");
+    const storedUser = localStorage.getItem("user");
+    if (!storedUser) return;
+    try {
+        const user = JSON.parse(storedUser);
+        if (!user || typeof user !== "object" || Array.isArray(user)) return;
+        user.quantity = 0;
+        localStorage.setItem("user", JSON.stringify(user));
+    } catch  {
+        return;
+    }
+}
 function formatMoney(value) {
     const amount = Number(value);
     if (!Number.isFinite(amount)) return "\u0646\u0627\u0645\u0634\u062E\u0635";
