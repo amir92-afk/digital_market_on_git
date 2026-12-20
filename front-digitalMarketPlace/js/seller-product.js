@@ -1,6 +1,7 @@
 import { authFetch } from "./authFetch.js";
 
 let pendingDeleteProductId = null;
+let sellerDeleteInProgress = false;
 document.addEventListener("DOMContentLoaded", () => {
   const btn_sales = document.getElementById("sales");
   const btn_wallet = document.getElementById("wallet");
@@ -105,42 +106,52 @@ function setupDeleteModal() {
   confirmButton.addEventListener("click", confirmDeleteProduct);
 
   modal.addEventListener("click", (event) => {
-    if (event.target === modal) closeDeleteModal();
+    if (event.target === modal && !sellerDeleteInProgress) closeDeleteModal();
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !modal.classList.contains("hidden")) {
-      closeDeleteModal();
-    }
+  modal.addEventListener("cancel", (event) => {
+    if (sellerDeleteInProgress) event.preventDefault();
   });
 }
 
 function openDeleteModal(product) {
+  const modal = document.getElementById("deleteModal");
   pendingDeleteProductId = product.id;
+  sellerDeleteInProgress = false;
   document.getElementById("deleteProductTitle").textContent = product.title;
   document.getElementById("deleteModalError").textContent = "";
-  document.getElementById("confirmDeleteBtn").disabled = false;
-  document.getElementById("confirmDeleteBtn").textContent = "بله، حذف شود";
-  document.getElementById("deleteModal").classList.remove("hidden");
+
+  const confirmButton = document.getElementById("confirmDeleteBtn");
+  confirmButton.disabled = false;
+  confirmButton.textContent = "بله، حذف شود";
+  document.getElementById("cancelDeleteBtn").disabled = false;
+  document.getElementById("closeModalBtn").disabled = false;
+
+  if (!modal.open) modal.showModal();
 }
 
 function closeDeleteModal() {
+  if (sellerDeleteInProgress) return;
+
   const modal = document.getElementById("deleteModal");
-  const confirmButton = document.getElementById("confirmDeleteBtn");
-  modal.classList.add("hidden");
   pendingDeleteProductId = null;
-  confirmButton.disabled = false;
-  confirmButton.textContent = "بله، حذف شود";
+  if (modal.open) modal.close();
 }
 
 async function confirmDeleteProduct() {
-  if (pendingDeleteProductId === null) return;
+  if (pendingDeleteProductId === null || sellerDeleteInProgress) return;
 
+  sellerDeleteInProgress = true;
   const productId = pendingDeleteProductId;
+  const modal = document.getElementById("deleteModal");
   const confirmButton = document.getElementById("confirmDeleteBtn");
+  const cancelButton = document.getElementById("cancelDeleteBtn");
+  const closeButton = document.getElementById("closeModalBtn");
   const errorMessage = document.getElementById("deleteModalError");
 
   confirmButton.disabled = true;
+  cancelButton.disabled = true;
+  closeButton.disabled = true;
   confirmButton.textContent = "در حال حذف...";
   errorMessage.textContent = "";
 
@@ -154,15 +165,17 @@ async function confirmDeleteProduct() {
       throw new Error(data.message || "حذف محصول انجام نشد. دوباره تلاش کنید.");
     }
 
-    closeDeleteModal();
+    sellerDeleteInProgress = false;
+    pendingDeleteProductId = null;
+    if (modal.open) modal.close();
     getProductSeller();
   } catch (error) {
     errorMessage.textContent = error.message || "خطایی هنگام حذف محصول رخ داد.";
-  } finally {
-    if (!document.getElementById("deleteModal").classList.contains("hidden")) {
-      confirmButton.disabled = false;
-      confirmButton.textContent = "بله، حذف شود";
-    }
+    sellerDeleteInProgress = false;
+    confirmButton.disabled = false;
+    cancelButton.disabled = false;
+    closeButton.disabled = false;
+    confirmButton.textContent = "بله، حذف شود";
   }
 }
 
