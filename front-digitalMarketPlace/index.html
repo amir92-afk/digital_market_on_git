@@ -64,6 +64,29 @@
         <button id="closeReg" class="btn-secondary">انصراف</button>
       </div>
     </div>
+    <div
+      id="productDeleteModal"
+      class="modal-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="productDeleteModalTitle"
+    >
+      <div class="modal-container">
+        <div class="modal-header">
+          <h3 id="productDeleteModalTitle">🗑️ حذف محصول</h3>
+          <button type="button" class="modal-close" aria-label="بستن">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>آیا از حذف محصول <strong id="productDeleteModalName"></strong> مطمئن هستید؟</p>
+          <p class="warning-text">این عمل غیرقابل بازگشت است.</p>
+          <p id="productDeleteModalError" class="delete-modal-error" role="alert"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="productDeleteModalConfirm" class="delete-confirm-btn">بله، حذف شود</button>
+          <button type="button" id="productDeleteModalCancel" class="delete-cancel-btn">انصراف</button>
+        </div>
+      </div>
+    </div>
     <script type="module" src="./js/api.js"></script>
   </body>
 </html>
