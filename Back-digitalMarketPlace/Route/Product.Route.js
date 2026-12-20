@@ -3,6 +3,7 @@ const router = express.Router();
 const productController = require("../Controller/Product.Controller");
 const { uploadProductFile } = require("../Utils/fileUpload");
 const { authenticate, authorize } = require("../middleware/auth");
+const { Json } = require("sequelize/lib/utils");
 
 router.get("/products", productController.getAllProducts);
 router.get("/product/:id", productController.getProductById);

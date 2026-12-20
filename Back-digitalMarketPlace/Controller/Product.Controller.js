@@ -3,6 +3,7 @@ const path = require("path");
 const { resolveStoredPath, removeUploadedFile, validateStoredFile } = require("../Utils/fileUpload");
 const { Op } = require("sequelize");
 const ZarinpalCheckout = require("zarinpal-checkout");
+const { log } = require("console");
 
 const zarinapl = ZarinpalCheckout.create(
   process.env.ZARINPAL_MERCHANT_ID || "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
@@ -163,6 +164,8 @@ async function checkpayment(req, res, next) {
     });
 
     if (result.state !== "paid") return res.redirect(FRONTEND_URL + "/?payment=failed");
+    // front end url=>localhost:1234
+    
     return res.redirect(FRONTEND_URL + "/?payment=success&ref=" + encodeURIComponent(result.ref));
   } catch (error) {
     next(error);
