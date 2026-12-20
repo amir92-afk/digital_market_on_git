@@ -1,8 +1,11 @@
 import { authFetch } from "./authFetch.js";
+
+let pendingDeleteProductId = null;
 document.addEventListener("DOMContentLoaded", () => {
   const btn_sales = document.getElementById("sales");
   const btn_wallet = document.getElementById("wallet");
   const btn_products = document.getElementById("products");
+  setupDeleteModal();
   btn_products.addEventListener("click", () => {
     btn_products.classList.add("activee");
     btn_sales.classList.remove("activee");
@@ -32,95 +35,137 @@ document.addEventListener("DOMContentLoaded", () => {
   getProductSeller();
 });
 function createProductSeller(products) {
-  //   <div class="product-cardd">
-  //     <div class="product-infoo">
-  //       <h3 class="product-titlee">قالب حرفه‌ای وب‌سایت</h3>
-  //       <div class="product-pricee">120,000 تومان</div>
-  //       <div class="product-statuss status-pendingg">در انتظار تایید</div>
-  //     </div>
-  //     <div class="product-actionss">
-  //       <button class="edit-btnn">✏️ ویرایش</button>
-  //       <button class="delete-btnn">🗑️ حذف</button>
-  //     </div>
-  //   </div>
   const productsgrid = document.getElementById("productsgrid");
+  productsgrid.innerHTML = "";
+
   products.forEach((product) => {
-    //Create Element
-    const div_product_cardd = document.createElement("div");
-    const div_product_infoo = document.createElement("div");
-    const div_product_pricee = document.createElement("div");
-    const div_product_statuss = document.createElement("div");
-    const div_product_actionss = document.createElement("div");
-    const h3 = document.createElement("h3");
-    const btn_Edit = document.createElement("button");
-    const btn_Delete = document.createElement("button");
-    //Add Class
-    div_product_cardd.classList.add("product-cardd");
-    div_product_infoo.classList.add("product-infoo");
-    div_product_pricee.classList.add("product-pricee");
-    div_product_statuss.classList.add("product-statuss");
-    div_product_actionss.classList.add("product-actionss");
-    h3.classList.add("product-titlee");
-    btn_Edit.classList.add("edit-btnn");
-    btn_Delete.classList.add("delete-btnn");
+    const productCard = document.createElement("div");
+    const productInfo = document.createElement("div");
+    const productPrice = document.createElement("div");
+    const productStatus = document.createElement("div");
+    const productActions = document.createElement("div");
+    const title = document.createElement("h3");
+    const editButton = document.createElement("button");
+    const deleteButton = document.createElement("button");
+
+    productCard.classList.add("product-cardd");
+    productInfo.classList.add("product-infoo");
+    productPrice.classList.add("product-pricee");
+    productStatus.classList.add("product-statuss");
+    productActions.classList.add("product-actionss");
+    title.classList.add("product-titlee");
+    editButton.classList.add("edit-btnn");
+    deleteButton.classList.add("delete-btnn");
+
     if (product.status === "pending") {
-      div_product_statuss.classList.add("status-pending");
-      div_product_statuss.textContent = "در انتظار تایید";
+      productStatus.classList.add("status-pending");
+      productStatus.textContent = "در انتظار تایید";
     } else if (product.status === "inactive") {
-      div_product_statuss.classList.add("status-inactive");
-      div_product_statuss.textContent = "غیرفعال";
+      productStatus.classList.add("status-inactive");
+      productStatus.textContent = "غیرفعال";
     } else if (product.status === "active") {
-      div_product_statuss.classList.add("status-active");
-      div_product_statuss.textContent = "فعال";
+      productStatus.classList.add("status-active");
+      productStatus.textContent = "فعال";
     }
-    //Add value
-    h3.textContent = product.title;
-    div_product_pricee.textContent = "تومان" + product.price;
-    btn_Edit.textContent = "✏️ ویرایش";
-    btn_Delete.textContent = "🗑️ حذف";
-    //Add ID
-    btn_Edit.setAttribute("prodId", product.id);
-    btn_Delete.setAttribute("prodId", product.id);
-    //Add Event
-    const closeModalBtn = document.getElementById("closeModalBtn");
-    const modalDelete = document.getElementById("deleteModal");
-    const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
-    const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
-    btn_Edit.addEventListener("click", () => {
-      window.location.href = `edit-product.html?id=${product.id}&seller=true`;
+
+    title.textContent = product.title;
+    productPrice.textContent = "تومان " + product.price;
+    editButton.textContent = "✏️ ویرایش";
+    deleteButton.textContent = "🗑️ حذف";
+    editButton.type = "button";
+    deleteButton.type = "button";
+
+    editButton.addEventListener("click", () => {
+      window.location.href = `edit-product.html?id=${encodeURIComponent(product.id)}&seller=true`;
     });
-    btn_Delete.addEventListener("click", () => {
-      modalDelete.classList.remove("hidden");
-      confirmDeleteBtn.addEventListener("click", () => {
-        authFetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`, { method: "DELETE" })
-          .then((res) => {
-            return res.json();
-          })
-          .then((data) => {
-            if (data.message === "ok") {
-              getProductSeller();
-              // console.log('ok');
-            }
-          });
-      });
+
+    deleteButton.addEventListener("click", () => {
+      openDeleteModal(product);
     });
-    closeModalBtn.addEventListener("click", () => {
-      modalDelete.classList.add("hidden");
-    });
-    cancelDeleteBtn.addEventListener("click", () => {
-      modalDelete.classList.add("hidden");
-    });
-    //Append Child
-    div_product_infoo.appendChild(h3);
-    div_product_infoo.appendChild(div_product_pricee);
-    div_product_infoo.appendChild(div_product_statuss);
-    div_product_cardd.appendChild(div_product_infoo);
-    div_product_actionss.appendChild(btn_Edit);
-    div_product_actionss.appendChild(btn_Delete);
-    div_product_cardd.appendChild(div_product_actionss);
-    productsgrid.appendChild(div_product_cardd);
+
+    productInfo.appendChild(title);
+    productInfo.appendChild(productPrice);
+    productInfo.appendChild(productStatus);
+    productCard.appendChild(productInfo);
+    productActions.appendChild(editButton);
+    productActions.appendChild(deleteButton);
+    productCard.appendChild(productActions);
+    productsgrid.appendChild(productCard);
   });
 }
+
+function setupDeleteModal() {
+  const modal = document.getElementById("deleteModal");
+  const closeButton = document.getElementById("closeModalBtn");
+  const cancelButton = document.getElementById("cancelDeleteBtn");
+  const confirmButton = document.getElementById("confirmDeleteBtn");
+
+  closeButton.addEventListener("click", closeDeleteModal);
+  cancelButton.addEventListener("click", closeDeleteModal);
+  confirmButton.addEventListener("click", confirmDeleteProduct);
+
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) closeDeleteModal();
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+      closeDeleteModal();
+    }
+  });
+}
+
+function openDeleteModal(product) {
+  pendingDeleteProductId = product.id;
+  document.getElementById("deleteProductTitle").textContent = product.title;
+  document.getElementById("deleteModalError").textContent = "";
+  document.getElementById("confirmDeleteBtn").disabled = false;
+  document.getElementById("confirmDeleteBtn").textContent = "بله، حذف شود";
+  document.getElementById("deleteModal").classList.remove("hidden");
+}
+
+function closeDeleteModal() {
+  const modal = document.getElementById("deleteModal");
+  const confirmButton = document.getElementById("confirmDeleteBtn");
+  modal.classList.add("hidden");
+  pendingDeleteProductId = null;
+  confirmButton.disabled = false;
+  confirmButton.textContent = "بله، حذف شود";
+}
+
+async function confirmDeleteProduct() {
+  if (pendingDeleteProductId === null) return;
+
+  const productId = pendingDeleteProductId;
+  const confirmButton = document.getElementById("confirmDeleteBtn");
+  const errorMessage = document.getElementById("deleteModalError");
+
+  confirmButton.disabled = true;
+  confirmButton.textContent = "در حال حذف...";
+  errorMessage.textContent = "";
+
+  try {
+    const response = await authFetch(`http://127.0.0.1:8080/product/delete-product/${encodeURIComponent(productId)}`, {
+      method: "DELETE",
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.message !== "ok") {
+      throw new Error(data.message || "حذف محصول انجام نشد. دوباره تلاش کنید.");
+    }
+
+    closeDeleteModal();
+    getProductSeller();
+  } catch (error) {
+    errorMessage.textContent = error.message || "خطایی هنگام حذف محصول رخ داد.";
+  } finally {
+    if (!document.getElementById("deleteModal").classList.contains("hidden")) {
+      confirmButton.disabled = false;
+      confirmButton.textContent = "بله، حذف شود";
+    }
+  }
+}
+
 function getProductSeller() {
   const user = JSON.parse(localStorage.getItem("user"));
   const token = JSON.parse(localStorage.getItem("token"));
