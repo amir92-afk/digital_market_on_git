@@ -716,6 +716,7 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 },{}],"3UO6K":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
 let pendingDeleteProduct = null;
+let adminDeleteInProgress = false;
 document.addEventListener("DOMContentLoaded", ()=>{
     setupDeleteModal();
     const pending_btn = document.getElementById("pending-btn");
@@ -940,32 +941,43 @@ function setupDeleteModal() {
     cancelButton.addEventListener("click", closeDeleteModal);
     confirmButton.addEventListener("click", confirmDeleteProduct);
     modal.addEventListener("click", (event)=>{
-        if (event.target === modal) closeDeleteModal();
+        if (event.target === modal && !adminDeleteInProgress) closeDeleteModal();
     });
-    document.addEventListener("keydown", (event)=>{
-        if (event.key === "Escape" && !modal.classList.contains("hidden")) closeDeleteModal();
+    modal.addEventListener("cancel", (event)=>{
+        if (adminDeleteInProgress) event.preventDefault();
     });
 }
 function openDeleteModal(product) {
+    const modal = document.getElementById("deleteModal");
     pendingDeleteProduct = product;
+    adminDeleteInProgress = false;
     document.getElementById("deleteProductTitle").textContent = product.title;
     document.getElementById("deleteModalError").textContent = "";
-    document.getElementById("confirmDeleteBtn").disabled = false;
-    document.getElementById("confirmDeleteBtn").textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
-    document.getElementById("deleteModal").classList.remove("hidden");
+    const confirmButton = document.getElementById("confirmDeleteBtn");
+    confirmButton.disabled = false;
+    confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    document.getElementById("cancelDeleteBtn").disabled = false;
+    document.getElementById("closeModalBtn").disabled = false;
+    if (!modal.open) modal.showModal();
 }
 function closeDeleteModal() {
-    document.getElementById("deleteModal").classList.add("hidden");
-    document.getElementById("confirmDeleteBtn").disabled = false;
-    document.getElementById("confirmDeleteBtn").textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    if (adminDeleteInProgress) return;
+    const modal = document.getElementById("deleteModal");
     pendingDeleteProduct = null;
+    if (modal.open) modal.close();
 }
 async function confirmDeleteProduct() {
-    if (!pendingDeleteProduct) return;
+    if (!pendingDeleteProduct || adminDeleteInProgress) return;
+    adminDeleteInProgress = true;
     const productId = pendingDeleteProduct.id;
+    const modal = document.getElementById("deleteModal");
     const confirmButton = document.getElementById("confirmDeleteBtn");
+    const cancelButton = document.getElementById("cancelDeleteBtn");
+    const closeButton = document.getElementById("closeModalBtn");
     const errorMessage = document.getElementById("deleteModalError");
     confirmButton.disabled = true;
+    cancelButton.disabled = true;
+    closeButton.disabled = true;
     confirmButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062D\u0630\u0641...";
     errorMessage.textContent = "";
     try {
@@ -974,15 +986,17 @@ async function confirmDeleteProduct() {
         });
         const data = await response.json().catch(()=>({}));
         if (!response.ok || data.message !== "ok") throw new Error(data.message || "\u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
-        closeDeleteModal();
+        adminDeleteInProgress = false;
+        pendingDeleteProduct = null;
+        if (modal.open) modal.close();
         allproducts();
     } catch (error) {
         errorMessage.textContent = error.message || "\u062E\u0637\u0627\u06CC\u06CC \u0647\u0646\u06AF\u0627\u0645 \u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0631\u062E \u062F\u0627\u062F.";
-    } finally{
-        if (!document.getElementById("deleteModal").classList.contains("hidden")) {
-            confirmButton.disabled = false;
-            confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
-        }
+        adminDeleteInProgress = false;
+        confirmButton.disabled = false;
+        cancelButton.disabled = false;
+        closeButton.disabled = false;
+        confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
     }
 }
 function allusers(users) {

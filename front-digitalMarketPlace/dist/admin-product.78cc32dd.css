@@ -1402,7 +1402,7 @@ button {
 }
 
 .modal-overlay {
-  z-index: 1000;
+  z-index: 2000;
   visibility: visible;
   opacity: 1;
   background-color: #00000080;
@@ -1463,6 +1463,18 @@ button {
   color: #dc2626;
   margin-top: 10px;
   font-size: 13px;
+}
+
+.delete-modal-error {
+  color: #b91c1c;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.delete-confirm-btn:disabled {
+  opacity: .65;
+  cursor: wait;
 }
 
 .modal-footer {
@@ -2525,5 +2537,34 @@ header .header-buttons > .header-cart-link .header-cart-count {
   margin: 12px 0;
   font-size: 21px;
   font-weight: 800;
+}
+
+.product-delete-dialog {
+  width: min(90vw, 420px);
+  max-width: 420px;
+  max-height: min(90vh, 620px);
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 20px;
+  margin: auto;
+  padding: 0;
+  overflow: visible;
+}
+
+.product-delete-dialog[open] {
+  animation: .18s ease-out fadeInUp;
+  display: block;
+}
+
+.product-delete-dialog::backdrop {
+  backdrop-filter: blur(2px);
+  background: #0f172a99;
+}
+
+.product-delete-dialog .modal-container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 /*# sourceMappingURL=admin-product.78cc32dd.css.map */
