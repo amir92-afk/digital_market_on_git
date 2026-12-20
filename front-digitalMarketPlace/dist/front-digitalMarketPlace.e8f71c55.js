@@ -804,6 +804,8 @@ document.addEventListener("DOMContentLoaded", ()=>{
         if (currentUser.role !== "admin") window.location.href = "my-ticket.html";
         else window.location.href = "admin-ticket.html";
     });
+    if (window.location.hash === "#login") login();
+    if (window.location.hash === "#register") signUp();
 });
 function main() {
     const currentUser = JSON.parse(localStorage.getItem("user"));

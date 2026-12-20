@@ -2262,4 +2262,186 @@ button {
     text-align: right;
   }
 }
+
+header {
+  z-index: 1200;
+  isolation: isolate;
+  background: #fffffffa;
+  border-bottom: 1px solid #e5e7eb;
+  width: 100%;
+  position: sticky;
+  top: 0;
+  box-shadow: 0 4px 16px #0f172a14;
+}
+
+header .container {
+  flex-wrap: nowrap;
+  gap: 16px;
+  min-height: 68px;
+}
+
+header .logo {
+  white-space: nowrap;
+  flex: none;
+  line-height: 1.2;
+}
+
+header .header-buttons {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  display: flex;
+}
+
+header .header-buttons > a, header .header-buttons > button {
+  color: #334155;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  background: #f8fafc;
+  border: 1px solid #dbe2ea;
+  border-radius: 10px;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 15px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color .18s, border-color .18s, color .18s, transform .18s;
+  display: inline-flex;
+}
+
+header .header-buttons > a:hover, header .header-buttons > button:hover {
+  color: #1e293b;
+  background: #eef2f7;
+  border-color: #cbd5e1;
+  transform: translateY(-1px);
+}
+
+header .header-buttons > .header-action-primary, header .header-buttons > a.btn-primary, header .header-buttons > button.btn-primary, header .header-buttons > #registerBtn, header .header-buttons > #dashboard, header .header-buttons > #ticket {
+  color: #fff;
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+header .header-buttons > .header-action-primary:hover, header .header-buttons > a.btn-primary:hover, header .header-buttons > button.btn-primary:hover, header .header-buttons > #registerBtn:hover, header .header-buttons > #dashboard:hover, header .header-buttons > #ticket:hover {
+  color: #fff;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+header .header-buttons > .header-action-danger, header .header-buttons > #logoutBtnnnn {
+  color: #b91c1c;
+  background: #fff;
+  border-color: #fecaca;
+}
+
+header .header-buttons > .header-action-danger:hover, header .header-buttons > #logoutBtnnnn:hover {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+header .header-buttons > #loginBtn {
+  color: #334155;
+  background: #fff;
+  border-color: #cbd5e1;
+}
+
+header .header-buttons > #loginBtn:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+header .header-buttons > #cartBtn {
+  color: #334155;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  min-width: 44px;
+  font-size: 17px;
+}
+
+header .header-buttons .header-user-name, header .header-buttons .user-name {
+  color: #475569;
+  white-space: nowrap;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+}
+
+.header-cart-count {
+  color: #1d4ed8;
+  background: #dbeafe;
+  border-radius: 999px;
+  justify-content: center;
+  align-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+}
+
+header .header-buttons > #cartBtn #cartCount {
+  justify-content: center;
+  align-items: center;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0 4px;
+  font-size: 10px;
+  display: inline-flex;
+  top: -4px;
+  right: -4px;
+}
+
+@media (width <= 900px) {
+  header .container {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  header .header-buttons {
+    justify-content: center;
+    width: 100%;
+    margin-inline-start: 0;
+  }
+}
+
+@media (width <= 480px) {
+  header .header-buttons {
+    gap: 6px;
+  }
+
+  header .header-buttons > a, header .header-buttons > button {
+    min-height: 38px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  header .header-buttons .header-user-name, header .header-buttons .user-name {
+    min-height: 32px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  header .logo {
+    font-size: 21px;
+  }
+}
+
+header .header-buttons > .hidden, header .header-buttons .hidden {
+  display: none !important;
+}
 /*# sourceMappingURL=admin-product.78cc32dd.css.map */
