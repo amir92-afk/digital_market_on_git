@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch.js";
+import { formatPrice } from "./price-format.js";
 const user = JSON.parse(localStorage.getItem("user"));
 export function createProduct(data) {
   const productsGrid = document.getElementById("productsGrid");
@@ -28,13 +29,13 @@ export function createProduct(data) {
   buttonDelete.classList.add("delete-btn");
   divproductsGrid.classList.add("products-grid");
   product_card.classList.add("product-card");
-  product_price.classList.add("product-card");
+  product_price.classList.add("product-price");
   h3.classList.add("product-title");
   p.classList.add("product-description");
   // Add Value
   h3.textContent = data.title;
   p.textContent = data.description;
-  product_price.textContent = data.price;
+  product_price.textContent = formatPrice(data.price);
   buttonDetail.textContent = "جزِییات";
   buttonBuy.textContent = "افزودن به سبدخرید";
   buttonEdit.textContent = "ویرایش";
@@ -131,13 +132,13 @@ export function createProductAdmin(data) {
   buttonDelete.classList.add("delete-btn");
   divproductsGrid.classList.add("products-grid");
   product_card.classList.add("product-card");
-  product_price.classList.add("product-card");
+  product_price.classList.add("product-price");
   h3.classList.add("product-title");
   p.classList.add("product-description");
   // Add Value
   h3.textContent = data.title;
   p.textContent = data.description;
-  product_price.textContent = data.price;
+  product_price.textContent = formatPrice(data.price);
   buttonDetail.textContent = "جزِییات";
   buttonBuy.textContent = "افزودن به سبدخرید";
   buttonEdit.textContent = "ویرایش";
