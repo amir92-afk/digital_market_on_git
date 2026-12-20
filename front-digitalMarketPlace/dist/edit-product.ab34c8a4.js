@@ -715,87 +715,88 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 
 },{}],"6yQOm":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
+var _priceFormatJs = require("./price-format.js");
+const editForm = document.getElementById("editForm");
+const priceInput = document.getElementById("price");
+if (priceInput) priceInput.addEventListener("input", ()=>{
+    (0, _priceFormatJs.formatPriceInput)(priceInput);
+    priceInput.setCustomValidity("");
+});
 document.addEventListener("DOMContentLoaded", ()=>{
     getEditProduct();
-    document.getElementById("editForm").addEventListener("submit", (e)=>{
+    editForm.addEventListener("submit", (event)=>{
+        event.preventDefault();
+        const price = (0, _priceFormatJs.toPriceDigits)(priceInput.value);
+        const numericPrice = Number(price);
+        if (!price || !Number.isSafeInteger(numericPrice) || numericPrice <= 0) {
+            priceInput.setCustomValidity("\u0642\u06CC\u0645\u062A \u0631\u0627 \u0628\u0647\u200C\u0635\u0648\u0631\u062A \u06CC\u06A9 \u0639\u062F\u062F \u0635\u062D\u06CC\u062D \u0628\u0632\u0631\u06AF\u200C\u062A\u0631 \u0627\u0632 \u0635\u0641\u0631 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.");
+            priceInput.reportValidity();
+            return;
+        }
+        priceInput.setCustomValidity("");
         const urlParams = new URLSearchParams(window.location.search);
-        const isSeller = urlParams.get("seller");
-        e.preventDefault();
-        if (!isSeller) postEditProduct();
-        if (isSeller) postEditProductSeller();
+        const isSeller = Boolean(urlParams.get("seller"));
+        postEditProduct(isSeller, price);
     });
 });
-function getEditProduct() {
+async function getEditProduct() {
     const urlParams = new URLSearchParams(window.location.search);
     const productId = urlParams.get("id");
-    (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/product/${productId}`, {
-        method: "GET",
-        headers: {
-            "Content-Type": "application/json"
+    if (!productId) {
+        window.location.href = "/";
+        return;
+    }
+    try {
+        const response = await (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/product/${encodeURIComponent(productId)}`, {
+            method: "GET",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        });
+        if (!response.ok) throw new Error("\u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0645\u062D\u0635\u0648\u0644 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F.");
+        const data = await response.json();
+        document.getElementById("productId").value = data.id;
+        document.getElementById("title").value = data.title ?? "";
+        document.getElementById("category").value = data.category ?? "";
+        document.getElementById("description").value = data.description ?? "";
+        const numericPrice = Number(String(data.price ?? "").replace(/[٬,]/g, ""));
+        if (Number.isFinite(numericPrice) && numericPrice >= 0) {
+            priceInput.value = String(Math.round(numericPrice));
+            (0, _priceFormatJs.formatPriceInput)(priceInput);
+        } else priceInput.value = "";
+    } catch (error) {
+        console.error("\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u062D\u0635\u0648\u0644:", error);
+        alert("\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0645\u062D\u0635\u0648\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0646\u0634\u062F. \u0635\u0641\u062D\u0647 \u0631\u0627 \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u06A9\u0646\u06CC\u062F.");
+    }
+}
+async function postEditProduct(isSeller, price) {
+    const formData = new FormData();
+    formData.append("title", document.getElementById("title").value.trim());
+    formData.append("price", price);
+    formData.append("category", document.getElementById("category").value);
+    formData.append("description", document.getElementById("description").value.trim());
+    formData.append("id", document.getElementById("productId").value);
+    const selectedFile = document.getElementById("file").files[0];
+    if (selectedFile) formData.append("file", selectedFile);
+    const endpoint = isSeller ? "http://127.0.0.1:8080/product/edit-product-seller" : "http://127.0.0.1:8080/product/edit-product";
+    try {
+        const response = await (0, _authFetchJs.authFetch)(endpoint, {
+            method: "POST",
+            body: formData
+        });
+        const data = await response.json();
+        if (response.ok && data.message === "ok") {
+            window.location.href = "/";
+            return;
         }
-    }).then((res)=>{
-        return res.json();
-    }).then((data)=>{
-        const id = document.getElementById("productId");
-        id.textContent = data.id;
-        const title = document.getElementById("title");
-        title.value = data.title;
-        const category = document.getElementById("category");
-        category.value = data.category;
-        const price = document.getElementById("price");
-        price.value = data.price;
-        const description = document.getElementById("description");
-        description.value = data.description;
-    });
-}
-function postEditProduct() {
-    const id = document.getElementById("productId").textContent;
-    const title = document.getElementById("title").value;
-    const category = document.getElementById("category").value;
-    const price = document.getElementById("price").value;
-    const description = document.getElementById("description").value;
-    const formData = new FormData();
-    formData.append("title", title);
-    formData.append("price", price);
-    formData.append("category", category);
-    formData.append("description", description);
-    formData.append("id", id);
-    formData.append("file", document.getElementById("file").files[0]);
-    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/edit-product", {
-        method: "POST",
-        body: formData
-    }).then((res)=>{
-        return res.json();
-    }).then((data)=>{
-        console.log(data);
-        if (data.message === "ok") window.location.href = "/";
-    });
-}
-function postEditProductSeller() {
-    const id = document.getElementById("productId").textContent;
-    const title = document.getElementById("title").value;
-    const category = document.getElementById("category").value;
-    const price = document.getElementById("price").value;
-    const description = document.getElementById("description").value;
-    const formData = new FormData();
-    formData.append("title", title);
-    formData.append("price", price);
-    formData.append("category", category);
-    formData.append("description", description);
-    formData.append("id", id);
-    formData.append("file", document.getElementById("file").files[0]);
-    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/edit-product-seller", {
-        method: "POST",
-        body: formData
-    }).then((res)=>{
-        return res.json();
-    }).then((data)=>{
-        console.log(data);
-        if (data.message === "ok") window.location.href = "/";
-    });
+        throw new Error(data.message || "\u0630\u062E\u06CC\u0631\u0647 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F.");
+    } catch (error) {
+        console.error("\u062E\u0637\u0627 \u062F\u0631 \u0648\u06CC\u0631\u0627\u06CC\u0634 \u0645\u062D\u0635\u0648\u0644:", error);
+        alert(error.message || "\u0630\u062E\u06CC\u0631\u0647 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+    }
 }
 
-},{"./authFetch.js":"4DFrK"}],"4DFrK":[function(require,module,exports,__globalThis) {
+},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "authFetch", ()=>authFetch);
@@ -927,6 +928,45 @@ exports.export = function(dest, destName, get) {
     });
 };
 
-},{}]},["4CHkM","6yQOm"], "6yQOm", "parcelRequire94c2", {})
+},{}],"2vwQY":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);
+parcelHelpers.export(exports, "formatPrice", ()=>formatPrice);
+parcelHelpers.export(exports, "formatPriceInput", ()=>formatPriceInput);
+function normalizeNumericValue(value) {
+    return String(value ?? "").replace(/[۰-۹]/g, (digit)=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(digit))).replace(/[٠-٩]/g, (digit)=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(digit))).replace(/[٬,]/g, "").trim();
+}
+function toPriceDigits(value) {
+    return normalizeNumericValue(value).replace(/\D/g, "");
+}
+function formatPrice(value) {
+    const normalized = normalizeNumericValue(value);
+    const amount = Number(normalized);
+    if (!normalized || !Number.isFinite(amount)) return "\u0646\u0627\u0645\u0634\u062E\u0635";
+    return new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(amount) + " \u062A\u0648\u0645\u0627\u0646";
+}
+function formatPriceInput(input) {
+    if (!input) return;
+    const oldValue = input.value;
+    const oldCursor = input.selectionStart ?? oldValue.length;
+    const digitsBeforeCursor = toPriceDigits(oldValue.slice(0, oldCursor)).length;
+    const digits = toPriceDigits(oldValue);
+    const formatted = digits ? new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(Number(digits)) : "";
+    input.value = formatted;
+    let nextCursor = 0;
+    let countedDigits = 0;
+    while(nextCursor < formatted.length && countedDigits < digitsBeforeCursor){
+        if (/[۰-۹0-9]/.test(formatted[nextCursor])) countedDigits += 1;
+        nextCursor += 1;
+    }
+    input.setSelectionRange(nextCursor, nextCursor);
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}]},["4CHkM","6yQOm"], "6yQOm", "parcelRequire94c2", {})
 
 //# sourceMappingURL=edit-product.ab34c8a4.js.map
