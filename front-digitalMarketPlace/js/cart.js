@@ -7,7 +7,7 @@ let productDeletionInProgress = false;
 
 function ensureProductDeleteModal() {
   const modal = document.getElementById("productDeleteModal");
-  if (!modal) return null;
+  if (!modal || typeof modal.showModal !== "function") return null;
 
   if (modal.dataset.eventsBound !== "true") {
     const closeButton = modal.querySelector(".modal-close");
@@ -19,13 +19,19 @@ function ensureProductDeleteModal() {
     confirmButton.addEventListener("click", confirmProductDeletion);
 
     modal.addEventListener("click", (event) => {
-      if (event.target === modal) closeProductDeleteModal();
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !modal.classList.contains("hidden")) {
+      if (event.target === modal && !productDeletionInProgress) {
         closeProductDeleteModal();
       }
+    });
+
+    modal.addEventListener("cancel", (event) => {
+      if (productDeletionInProgress) {
+        event.preventDefault();
+      }
+    });
+
+    modal.addEventListener("close", () => {
+      if (!productDeletionInProgress) pendingProductDeletion = null;
     });
 
     modal.dataset.eventsBound = "true";
@@ -37,9 +43,10 @@ function ensureProductDeleteModal() {
 function openProductDeleteModal(product) {
   const modal = ensureProductDeleteModal();
   if (!modal) {
-    alert("پنجره تأیید حذف بارگذاری نشده است. صفحه را دوباره بارگذاری کنید.");
+    alert("پنجره تأیید حذف در این صفحه در دسترس نیست. صفحه را دوباره بارگذاری کنید.");
     return;
   }
+
   pendingProductDeletion = product;
   productDeletionInProgress = false;
   document.getElementById("productDeleteModalName").textContent = product.title;
@@ -48,20 +55,21 @@ function openProductDeleteModal(product) {
   const confirmButton = document.getElementById("productDeleteModalConfirm");
   const cancelButton = document.getElementById("productDeleteModalCancel");
   const closeButton = modal.querySelector(".modal-close");
+
   confirmButton.disabled = false;
   confirmButton.textContent = "بله، حذف شود";
   cancelButton.disabled = false;
   closeButton.disabled = false;
 
-  modal.classList.remove("hidden");
+  if (!modal.open) modal.showModal();
 }
 
 function closeProductDeleteModal() {
   if (productDeletionInProgress) return;
 
   const modal = document.getElementById("productDeleteModal");
-  if (modal) modal.classList.add("hidden");
   pendingProductDeletion = null;
+  if (modal?.open) modal.close();
 }
 
 async function confirmProductDeletion() {
@@ -91,8 +99,9 @@ async function confirmProductDeletion() {
     }
 
     productDeletionInProgress = false;
-    document.getElementById("productDeleteModal").classList.add("hidden");
     pendingProductDeletion = null;
+    const modal = document.getElementById("productDeleteModal");
+    if (modal?.open) modal.close();
     await refreshHomepageProducts();
   } catch (deleteError) {
     error.textContent = deleteError.message || "خطایی هنگام حذف محصول رخ داد.";
@@ -255,6 +264,7 @@ export function createProductAdmin(data) {
   buttonBuy.textContent = "افزودن به سبدخرید";
   buttonEdit.textContent = "ویرایش";
   buttonDelete.textContent = "حذف";
+  buttonDelete.type = "button";
   //Add Event
   buttonDetail.addEventListener("click", () => {
     window.location.href = `product.html?id=${data.id}`;
