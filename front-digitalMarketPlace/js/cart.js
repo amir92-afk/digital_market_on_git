@@ -97,8 +97,12 @@ function openProductDeleteModal(product) {
   document.getElementById("productDeleteModalError").textContent = "";
 
   const confirmButton = document.getElementById("productDeleteModalConfirm");
+  const cancelButton = document.getElementById("productDeleteModalCancel");
+  const closeButton = modal.querySelector(".modal-close");
   confirmButton.disabled = false;
   confirmButton.textContent = "بله، حذف شود";
+  cancelButton.disabled = false;
+  closeButton.disabled = false;
 
   modal.classList.remove("hidden");
 }
