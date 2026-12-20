@@ -157,7 +157,7 @@ async function checkpayment(req, res, next) {
       if (!verification || ![100, 101].includes(Number(verification.status))) return { state: "failed" };
 
       await Order.update(
-        { status: "paid" },
+        { status: "paid", transaction_ref: String(verification.refId || Authority) },
         { where: { payment_ref: Authority, status: "pending" }, transaction },
       );
       return { state: "paid", ref: verification.refId || Authority };
@@ -166,11 +166,46 @@ async function checkpayment(req, res, next) {
     if (result.state !== "paid") return res.redirect(FRONTEND_URL + "/?payment=failed");
     // front end url=>localhost:1234
     
-    return res.redirect(FRONTEND_URL + "/?payment=success&ref=" + encodeURIComponent(result.ref));
+    return res.redirect(FRONTEND_URL + "/payment-success.html?authority=" + encodeURIComponent(Authority));
   } catch (error) {
     next(error);
   }
 }
+async function getPaymentResult(req, res, next) {
+  try {
+    const authority = String(req.params.authority || "").trim();
+    if (!authority || authority.length > 100) return res.status(400).json({ message: "NOK", error: "Invalid payment reference" });
+
+    const orders = await Order.findAll({
+      where: { payment_ref: authority, buyer_id: req.user.id, status: "paid" },
+      attributes: ["id", "amount", "createdAt", "transaction_ref"],
+      include: [{
+        model: Product,
+        as: "product",
+        attributes: ["id", "title"],
+      }],
+      order: [["createdAt", "ASC"]],
+    });
+
+    if (orders.length === 0) return res.status(404).json({ message: "NOK", error: "Paid order not found" });
+
+    const transactionRefs = [...new Set(orders.map((order) => order.transaction_ref).filter(Boolean))];
+    if (transactionRefs.length !== 1) return res.status(409).json({ message: "NOK", error: "Payment transaction reference is unavailable" });
+
+    const resultOrders = orders.map((order) => order.get({ plain: true }));
+    const total = resultOrders.reduce((sum, order) => sum + Number(order.amount), 0);
+
+    return res.json({
+      transactionRef: transactionRefs[0],
+      total,
+      paidAt: resultOrders[0].createdAt,
+      orders: resultOrders,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function postCreateOrder(req, res) {
   return res.status(410).json({ message: "NOK", error: "Orders are created only after verified gateway payment" });
 }
@@ -356,7 +391,7 @@ async function postSellerBalance(req, res, next) {
 
 module.exports = {
   createProduct, getAllProducts, getProductById, postEditProduct, deleteProduct,
-  doPayment, checkpayment, postCreateOrder, getDownload, download, checkOrder,
+  doPayment, checkpayment, getPaymentResult, postCreateOrder, getDownload, download, checkOrder,
   getSellerProduct, getMyOrders, postProductAdmin, updateStatusAdmin, getAllProductAdmin,
   getProdInactive, postProductSeller, postEditProductSeller, postSellerSales, postSellerBalance,
 };
