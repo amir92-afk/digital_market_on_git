@@ -44,6 +44,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       products.appendChild(item);
     });
 
+    document.getElementById("paymentHeading").textContent = "پرداخت با موفقیت انجام شد";
+    document.getElementById("paymentDescription").textContent = "سفارش شما با موفقیت ثبت شد. اطلاعات تراکنش و محصولات خریداری‌شده در ادامه نمایش داده می‌شود.";
+    document.getElementById("paymentSuccessIcon").hidden = false;
+
+    clearPurchasedCart();
     state.hidden = true;
     content.hidden = false;
     startRedirectCountdown();
@@ -52,11 +57,30 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function showError(message) {
+    document.getElementById("paymentHeading").textContent = "نتیجه پرداخت قابل تأیید نیست";
+    document.getElementById("paymentDescription").textContent = "تا زمانی که سرور پرداخت را تأیید نکند، سبد خرید شما پاک نمی‌شود.";
     state.hidden = false;
     state.classList.add("error");
     state.textContent = message;
   }
 });
+
+function clearPurchasedCart() {
+  localStorage.removeItem("order");
+  localStorage.removeItem("total");
+
+  const storedUser = localStorage.getItem("user");
+  if (!storedUser) return;
+
+  try {
+    const user = JSON.parse(storedUser);
+    if (!user || typeof user !== "object" || Array.isArray(user)) return;
+    user.quantity = 0;
+    localStorage.setItem("user", JSON.stringify(user));
+  } catch {
+    return;
+  }
+}
 
 function formatMoney(value) {
   const amount = Number(value);
