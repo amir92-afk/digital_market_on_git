@@ -2643,3 +2643,33 @@ header .header-buttons > .header-cart-link .header-cart-count {
   direction: rtl;
   font-variant-numeric: tabular-nums;
 }
+
+
+.product-delete-dialog {
+  width: min(90vw, 420px);
+  max-width: 420px;
+  max-height: min(90vh, 620px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+}
+
+.product-delete-dialog[open] {
+  display: block;
+  animation: fadeInUp 0.18s ease-out;
+}
+
+.product-delete-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.product-delete-dialog .modal-container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
