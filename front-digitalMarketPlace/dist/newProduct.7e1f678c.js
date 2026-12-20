@@ -715,8 +715,14 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 
 },{}],"nSrL8":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
+var _priceFormatJs = require("./price-format.js");
 //inside newProduct.html
 const productForm = document.getElementById("productForm");
+const priceInput = document.getElementById("price");
+if (priceInput) priceInput.addEventListener("input", ()=>{
+    (0, _priceFormatJs.formatPriceInput)(priceInput);
+    priceInput.setCustomValidity("");
+});
 if (productForm) {
     productForm.addEventListener("submit", (e)=>{
         e.preventDefault();
@@ -725,7 +731,13 @@ if (productForm) {
     function newProduct() {
         const user = JSON.parse(localStorage.getItem("user"));
         const title = document.getElementById("title").value;
-        const price = document.getElementById("price").value;
+        const price = (0, _priceFormatJs.toPriceDigits)(priceInput.value);
+        const numericPrice = Number(price);
+        if (!price || !Number.isSafeInteger(numericPrice) || numericPrice <= 0) {
+            priceInput.setCustomValidity("\u0642\u06CC\u0645\u062A \u0631\u0627 \u0628\u0647\u200C\u0635\u0648\u0631\u062A \u06CC\u06A9 \u0639\u062F\u062F \u0635\u062D\u06CC\u062D \u0628\u0632\u0631\u06AF\u200C\u062A\u0631 \u0627\u0632 \u0635\u0641\u0631 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.");
+            priceInput.reportValidity();
+            return;
+        }
         const category = document.getElementById("category").value;
         const description = document.getElementById("description").value;
         const sellerid = user.id;
@@ -756,7 +768,7 @@ document.addEventListener("DOMContentLoaded", function() {
     const detailbtn = document.getElementById("detailbtn");
     const similarbtn = document.getElementById("similarbtn");
     const addToCartBtn = document.getElementById("addToCartBtn");
-    // const buyNowBtn = document.getElementById("buyNowBtn");
+    if (!reviewbtn || !detailbtn || !similarbtn || !addToCartBtn) return;
     detailbtn.addEventListener("click", ()=>{
         detailbtn.classList.add("active");
         reviewbtn.classList.remove("active");
@@ -833,7 +845,7 @@ function productDetail() {
         document.getElementById("sellerName").textContent = data.seller.name;
         document.getElementById("category").textContent = data.category;
         document.getElementById("downloadCount").textContent = data.download_count;
-        document.getElementById("productPrice").textContent = data.price + " \u062A\u0648\u0645\u0627\u0646 ";
+        document.getElementById("productPrice").textContent = (0, _priceFormatJs.formatPrice)(data.price);
         document.getElementById("productDesc").textContent = data.description;
     });
 }
@@ -1041,9 +1053,10 @@ function fixorder(data) {
     }
     // 4. ذخیره مجدد در localStorage
     localStorage.setItem("order", JSON.stringify(orders));
+    window.dispatchEvent(new Event("cartUpdated"));
 }
 
-},{"./authFetch.js":"4DFrK"}],"4DFrK":[function(require,module,exports,__globalThis) {
+},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "authFetch", ()=>authFetch);
@@ -1175,6 +1188,45 @@ exports.export = function(dest, destName, get) {
     });
 };
 
-},{}]},["8BHsx","nSrL8"], "nSrL8", "parcelRequire94c2", {})
+},{}],"2vwQY":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);
+parcelHelpers.export(exports, "formatPrice", ()=>formatPrice);
+parcelHelpers.export(exports, "formatPriceInput", ()=>formatPriceInput);
+function normalizeNumericValue(value) {
+    return String(value ?? "").replace(/[۰-۹]/g, (digit)=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(digit))).replace(/[٠-٩]/g, (digit)=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(digit))).replace(/[٬,]/g, "").trim();
+}
+function toPriceDigits(value) {
+    return normalizeNumericValue(value).replace(/\D/g, "");
+}
+function formatPrice(value) {
+    const normalized = normalizeNumericValue(value);
+    const amount = Number(normalized);
+    if (!normalized || !Number.isFinite(amount)) return "\u0646\u0627\u0645\u0634\u062E\u0635";
+    return new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(amount) + " \u062A\u0648\u0645\u0627\u0646";
+}
+function formatPriceInput(input) {
+    if (!input) return;
+    const oldValue = input.value;
+    const oldCursor = input.selectionStart ?? oldValue.length;
+    const digitsBeforeCursor = toPriceDigits(oldValue.slice(0, oldCursor)).length;
+    const digits = toPriceDigits(oldValue);
+    const formatted = digits ? new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(Number(digits)) : "";
+    input.value = formatted;
+    let nextCursor = 0;
+    let countedDigits = 0;
+    while(nextCursor < formatted.length && countedDigits < digitsBeforeCursor){
+        if (/[۰-۹0-9]/.test(formatted[nextCursor])) countedDigits += 1;
+        nextCursor += 1;
+    }
+    input.setSelectionRange(nextCursor, nextCursor);
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}]},["8BHsx","nSrL8"], "nSrL8", "parcelRequire94c2", {})
 
 //# sourceMappingURL=newProduct.7e1f678c.js.map

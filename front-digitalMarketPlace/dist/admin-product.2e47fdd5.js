@@ -753,15 +753,23 @@ document.addEventListener("DOMContentLoaded", ()=>{
     if (actions) {
         actions.replaceChildren();
         actions.appendChild(createHeaderLink("\u0635\u0641\u062D\u0647 \u0627\u0635\u0644\u06CC", "index.html"));
+        const cartLink = createHeaderLink("\uD83D\uDED2", "cartOrder.html");
+        cartLink.classList.add("header-cart-link");
+        cartLink.setAttribute("aria-label", "\u0633\u0628\u062F \u062E\u0631\u06CC\u062F");
+        cartLink.setAttribute("title", "\u0633\u0628\u062F \u062E\u0631\u06CC\u062F");
+        const cartCount = document.createElement("span");
+        cartCount.className = "header-cart-count";
+        const refreshCartCount = ()=>{
+            cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
+        };
+        refreshCartCount();
+        cartLink.appendChild(cartCount);
+        actions.appendChild(cartLink);
+        window.addEventListener("cartUpdated", refreshCartCount);
+        window.addEventListener("storage", refreshCartCount);
         if (isLoggedIn) {
             actions.appendChild(createHeaderLink("\u062F\u0627\u0634\u0628\u0648\u0631\u062F", "dashboard.html", "primary"));
             actions.appendChild(createHeaderLink("\u062A\u06CC\u06A9\u062A\u200C\u0647\u0627", user.role === "admin" ? "admin-ticket.html" : "my-ticket.html", "primary"));
-            const cartLink = createHeaderLink("\u0633\u0628\u062F \u062E\u0631\u06CC\u062F", "cartOrder.html");
-            const cartCount = document.createElement("span");
-            cartCount.className = "header-cart-count";
-            cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
-            cartLink.appendChild(cartCount);
-            actions.appendChild(cartLink);
             const name = document.createElement("span");
             name.className = "header-user-name";
             name.textContent = user.name || user.email || "\u06A9\u0627\u0631\u0628\u0631";
