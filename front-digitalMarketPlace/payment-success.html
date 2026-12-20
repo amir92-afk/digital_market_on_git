@@ -1,0 +1,46 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>پرداخت موفق | دیجی‌فایل</title>
+    <link rel="stylesheet" href="./style/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="index.html" class="logo">دیجی‌فایل</a>
+      </div>
+    </header>
+    <main class="payment-success-page">
+      <section class="payment-success-card" aria-live="polite">
+        <div class="payment-success-icon" aria-hidden="true">✓</div>
+        <h1 class="payment-success-heading">پرداخت با موفقیت انجام شد</h1>
+        <p class="payment-success-description">سفارش شما ثبت شد. اطلاعات پرداخت و محصولات خریداری‌شده در ادامه نمایش داده می‌شود.</p>
+        <div id="paymentState" class="payment-state">در حال دریافت اطلاعات تراکنش...</div>
+        <div id="paymentContent" hidden>
+          <div class="payment-details">
+            <div class="payment-detail-row">
+              <span class="payment-detail-label">کد پیگیری تراکنش</span>
+              <strong class="payment-detail-value" id="transactionRef"></strong>
+            </div>
+            <div class="payment-detail-row">
+              <span class="payment-detail-label">مبلغ پرداخت‌شده</span>
+              <strong class="payment-detail-value" id="paymentTotal"></strong>
+            </div>
+            <div class="payment-detail-row">
+              <span class="payment-detail-label">تاریخ پرداخت</span>
+              <strong class="payment-detail-value" id="paymentDate"></strong>
+            </div>
+          </div>
+          <h2>محصولات خریداری‌شده</h2>
+          <ul id="paymentProducts" class="payment-products"></ul>
+          <p class="payment-countdown">تا انتقال خودکار به صفحه اصلی <strong id="countdown">۳</strong> ثانیه باقی مانده است.</p>
+          <a class="payment-home-link" href="index.html">بازگشت به صفحه اصلی</a>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./js/payment-success.js"></script>
+  </body>
+</html>
