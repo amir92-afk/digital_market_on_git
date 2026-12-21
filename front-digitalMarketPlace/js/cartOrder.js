@@ -1,8 +1,10 @@
+import { renderPrice } from "./price-format.js";
+
 document.addEventListener("DOMContentLoaded", () => {
   createCartOrder();
   document.getElementById("checkout-btn").addEventListener("click", () => {
-    var total = JSON.parse(localStorage.getItem("total"));
-    total = document.getElementById("total-price").textContent.split(" ")[0];
+    const orders = JSON.parse(localStorage.getItem("order")) || [];
+    const total = calculateCartTotal(orders);
     localStorage.setItem("total", JSON.stringify(total));
     window.location.href = "checkout.html";
   });
@@ -38,16 +40,16 @@ function createCartOrder() {
     //Add Value
     qty_value.id = "qty_value";
     divCartItemTitle.textContent = item.title;
-    divCartItemPrice.textContent = item.price + " تومان ";
+    renderPrice(divCartItemPrice, item.price, "price-display--compact");
     // ses.push(item);
     qty_btn_pos.textContent = "+";
     qty_btn_mine.textContent = "-";
     qty_value.textContent = ' '+item.quantity+' ';
-    divCartItemTotal.textContent = update_one_TotalPrice(
-      item.price,
-      qty_value.textContent,
+    renderPrice(
+      divCartItemTotal,
+      update_one_TotalPrice(item.price, qty_value.textContent),
+      "price-display--compact"
     );
-    divCartItemTotal.id = "tot";
     remove_btn.textContent = "🗑️";
     remove_btn.id = item.id;
     total = total + update_one_TotalPrice(item.price, item.quantity);
@@ -60,9 +62,13 @@ function createCartOrder() {
         user.quantity = qty_value.textContent;
         localStorage.setItem("user", JSON.stringify(user));
       }
-      divCartItemTotal.textContent = update_one_TotalPrice(item.price, qty_value.textContent);
+      renderPrice(
+        divCartItemTotal,
+        update_one_TotalPrice(item.price, qty_value.textContent),
+        "price-display--compact"
+      );
       const newTotal = updateTotalprice();
-      spanTotal.textContent = newTotal + " تومان";
+      renderPrice(spanTotal, newTotal, "price-display--total");
       localStorage.setItem("total", JSON.stringify(newTotal));
     });
     qty_btn_mine.addEventListener("click", () => {
@@ -74,9 +80,13 @@ function createCartOrder() {
         user.quantity = nextQuantity;
         localStorage.setItem("user", JSON.stringify(user));
       }
-      divCartItemTotal.textContent = update_one_TotalPrice(item.price, nextQuantity);
+      renderPrice(
+        divCartItemTotal,
+        update_one_TotalPrice(item.price, nextQuantity),
+        "price-display--compact"
+      );
       const newTotal = updateTotalprice();
-      spanTotal.textContent = newTotal + " تومان";
+      renderPrice(spanTotal, newTotal, "price-display--total");
       localStorage.setItem("total", JSON.stringify(newTotal));
     });
 
@@ -105,11 +115,7 @@ function createCartOrder() {
             localStorage.setItem("user", JSON.stringify(user));
             localStorage.setItem("order", JSON.stringify(filteredOrders));
             //total local fix she
-            total = 0;
-            filteredOrders.forEach((order) => {
-              total =
-                total + update_one_TotalPrice(order.price, order.quantity);
-            });
+            total = calculateCartTotal(filteredOrders);
             localStorage.setItem("total", JSON.stringify(total));
             cart_items.innerHTML = "";
             createCartOrder();
@@ -129,8 +135,9 @@ function createCartOrder() {
     divCartItem.appendChild(remove_btn);
     cart_items.appendChild(divCartItem);
   });
-  spanTotal.textContent = updateTotalprice() + " تومان";
-  localStorage.setItem("total", JSON.stringify(total));
+  const cartTotal = calculateCartTotal(orders);
+  renderPrice(spanTotal, cartTotal, "price-display--total");
+  localStorage.setItem("total", JSON.stringify(cartTotal));
   // sessionStorage.setItem("order", JSON.stringify(ses));
   //   <div class="cart-item">
   //     <div class="cart-item-info">
@@ -148,18 +155,22 @@ function createCartOrder() {
   // console.log(orders);
 }
 function update_one_TotalPrice(price, quantity) {
-  var total = 0;
-  total = parseInt(price) * parseInt(quantity);
-  return total;
+  const amount = Number(price);
+  const count = Number(quantity);
+  if (!Number.isFinite(amount) || !Number.isFinite(count)) return 0;
+  return Math.round(amount * count);
 }
+
+function calculateCartTotal(orders) {
+  return orders.reduce(
+    (total, item) => total + update_one_TotalPrice(item.price, item.quantity),
+    0
+  );
+}
+
 function updateTotalprice() {
-  const cart_items = document.getElementById("cart-items");
-  const array_price = cart_items.querySelectorAll("#tot");
-  var total = 0;
-  array_price.forEach((price) => {
-    total = total + parseInt(price.textContent);
-  });
-  return total;
+  const orders = JSON.parse(localStorage.getItem("order")) || [];
+  return calculateCartTotal(orders);
 }
 
 function persistCartQuantity(item, quantity) {
