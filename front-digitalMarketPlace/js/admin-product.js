@@ -62,7 +62,9 @@ function createPriceDisplay(price) {
   container.classList.add("pending-product-price");
   value.classList.add("pending-product-price-value");
   unit.classList.add("pending-product-price-unit");
-  value.textContent = formattedPrice.replace(/\\s*تومان\\s*$/u, "");
+  value.textContent = formattedPrice.endsWith(" تومان")
+    ? formattedPrice.slice(0, -" تومان".length)
+    : formattedPrice;
   unit.textContent = "تومان";
   container.append(value, unit);
 
