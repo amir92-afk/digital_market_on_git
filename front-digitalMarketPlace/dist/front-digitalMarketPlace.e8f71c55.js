@@ -807,37 +807,47 @@ document.addEventListener("DOMContentLoaded", ()=>{
     if (window.location.hash === "#login") login();
     if (window.location.hash === "#register") signUp();
 });
+function getStoredCartQuantity() {
+    try {
+        const orders = JSON.parse(localStorage.getItem("order") || "[]");
+        if (!Array.isArray(orders)) return 0;
+        return orders.reduce((total, item)=>{
+            const quantity = Number(item && item.quantity);
+            return total + (Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1);
+        }, 0);
+    } catch  {
+        return 0;
+    }
+}
+function updateHeaderAuthState(user) {
+    const isLoggedIn = Boolean(user && localStorage.getItem("token"));
+    document.getElementById("loginBtn").classList.toggle("hidden", isLoggedIn);
+    document.getElementById("registerBtn").classList.toggle("hidden", isLoggedIn);
+    document.getElementById("logoutBtnnnn").classList.toggle("hidden", !isLoggedIn);
+    document.getElementById("dashboard").classList.toggle("hidden", !isLoggedIn);
+    document.getElementById("ticket").classList.toggle("hidden", !isLoggedIn);
+    document.getElementById("cartBtn").classList.remove("hidden");
+    document.getElementById("cartCount").textContent = new Intl.NumberFormat("fa-IR").format(getStoredCartQuantity());
+    if (isLoggedIn) (0, _servicesJs.checkRoleforCreateproduct)(user);
+    else document.getElementById("newProduct").classList.add("hidden");
+}
 function main() {
-    const currentUser = JSON.parse(localStorage.getItem("user"));
-    if (currentUser) (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
+    const currentUser = JSON.parse(localStorage.getItem("user") || "null");
+    updateHeaderAuthState(currentUser);
+    if (currentUser && localStorage.getItem("token")) (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
         method: "GET"
     }).then((res)=>{
+        if (!res.ok) throw new Error("\u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F");
         return res.json();
     }).then((data)=>{
-        if (currentUser !== null) {
-            (0, _servicesJs.checkRoleforCreateproduct)(currentUser);
-            document.getElementById("loginBtn").classList.add("hidden");
-            document.getElementById("registerBtn").classList.add("hidden");
-            document.getElementById("logoutBtnnnn").classList.remove("hidden");
-        } else {
-            document.getElementById("loginBtn").classList.remove("hidden");
-            document.getElementById("registerBtn").classList.remove("hidden");
-            document.getElementById("logoutBtnnnn").classList.add("hidden");
-        }
-        if (data) data.forEach((element)=>{
-            if (currentUser.role !== "admin") (0, _cartJs.createProduct)(element);
-            else (0, _cartJs.createProductAdmin)(element);
-            if (currentUser) {
-                if (currentUser.quantity) document.getElementById("cartCount").textContent = currentUser.quantity;
-                else document.getElementById("cartCount").textContent = 0;
-            }
+        if (Array.isArray(data)) data.forEach((element)=>{
+            if (currentUser.role === "admin") (0, _cartJs.createProductAdmin)(element);
+            else (0, _cartJs.createProduct)(element);
         });
         else (0, _servicesJs.checkLoading)();
+    }).catch(()=>{
+        (0, _servicesJs.checkLoading)();
     });
-    else {
-        document.getElementById("logoutBtnnnn").classList.add("hidden");
-        document.getElementById("cartCount").textContent = 0;
-    }
 }
 function setFieldError(inputId, errorId, message) {
     const input = document.getElementById(inputId);
@@ -959,10 +969,7 @@ function login() {
         document.getElementById("loginModal").classList.add("hidden");
         localStorage.setItem("user", JSON.stringify(data.user));
         localStorage.setItem("token", JSON.stringify(data.token));
-        document.getElementById("loginBtn").classList.add("hidden");
-        document.getElementById("registerBtn").classList.add("hidden");
-        document.getElementById("logoutBtnnnn").classList.remove("hidden");
-        (0, _servicesJs.checkRoleforCreateproduct)(data.user);
+        updateHeaderAuthState(data.user);
         try {
             const productsResponse = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
                 method: "GET"
@@ -981,12 +988,7 @@ function login() {
 function logOut() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    document.getElementById("registerBtn").classList.remove("hidden");
-    document.getElementById("loginBtn").classList.remove("hidden");
-    document.getElementById("logoutBtnnnn").classList.add("hidden");
-    // const user = JSON.parse(localStorage.getItem("user"));
-    // checkRoleforCreateproduct(user);
-    document.getElementById("newProduct").classList.add("hidden");
+    updateHeaderAuthState(null);
 }
 function passDashboard() {
     if (window.orderIds) window.location.href = `dashboard.html?orderIds=${window.orderIds}`;
