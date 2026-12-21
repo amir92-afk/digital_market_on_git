@@ -39,3 +39,37 @@ export function formatPriceInput(input) {
 
   input.setSelectionRange(nextCursor, nextCursor);
 }
+export function renderPrice(container, value, extraClassNames = "") {
+  if (!container) return null;
+
+  container.classList.add("price-display");
+  String(extraClassNames)
+    .split(/\s+/)
+    .filter(Boolean)
+    .forEach((className) => container.classList.add(className));
+
+  const formatted = formatPrice(value);
+  const hasUnit = formatted.endsWith(" تومان");
+  const numberText = hasUnit
+    ? formatted.slice(0, -" تومان".length)
+    : formatted;
+
+  const valueElement = document.createElement("span");
+  const unitElement = document.createElement("span");
+
+  valueElement.className = "price-display-value";
+  valueElement.textContent = numberText;
+  unitElement.className = "price-display-unit";
+  unitElement.textContent = hasUnit ? "تومان" : "";
+  unitElement.hidden = !hasUnit;
+
+  container.replaceChildren(valueElement, unitElement);
+  container.setAttribute("aria-label", formatted);
+
+  return container;
+}
+
+export function createPriceDisplay(value, extraClassNames = "") {
+  const container = document.createElement("span");
+  return renderPrice(container, value, extraClassNames);
+}
