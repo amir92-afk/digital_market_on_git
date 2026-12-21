@@ -105,14 +105,18 @@ function createCartOrder() {
           if (!filteredOrders || filteredOrders.length == 0) {
             localStorage.removeItem("order");
             localStorage.removeItem("total");
-            user.quantity = 0;
-            localStorage.setItem("user", JSON.stringify(user));
+            if (user) {
+              user.quantity = 0;
+              localStorage.setItem("user", JSON.stringify(user));
+            }
             cart_items.innerHTML = "";
             createCartOrder();
           } else {
             console.log(cart_items.children.length);
-            user.quantity = cart_items.children.length;
-            localStorage.setItem("user", JSON.stringify(user));
+            if (user) {
+              user.quantity = cart_items.children.length;
+              localStorage.setItem("user", JSON.stringify(user));
+            }
             localStorage.setItem("order", JSON.stringify(filteredOrders));
             //total local fix she
             total = calculateCartTotal(filteredOrders);
