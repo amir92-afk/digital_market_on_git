@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch.js";
-import { formatPrice } from "./price-format.js";
+import { createPriceDisplay } from "./price-format.js";
 
 let pendingDeleteProduct = null;
 let adminDeleteInProgress = false;
@@ -53,24 +53,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
-function createPriceDisplay(price) {
-  const container = document.createElement("div");
-  const value = document.createElement("span");
-  const unit = document.createElement("span");
-  const formattedPrice = formatPrice(price);
-
-  container.classList.add("pending-product-price");
-  value.classList.add("pending-product-price-value");
-  unit.classList.add("pending-product-price-unit");
-  value.textContent = formattedPrice.endsWith(" تومان")
-    ? formattedPrice.slice(0, -" تومان".length)
-    : formattedPrice;
-  unit.textContent = "تومان";
-  container.append(value, unit);
-
-  return container;
-}
-
 function createProductAdmin(products) {
   // <div class="product-card10">
   //   <h3>کتاب جاوااسکریپت</h3>
@@ -89,7 +71,7 @@ function createProductAdmin(products) {
     const div = document.createElement("div");
     const h3 = document.createElement("h3");
     const span = document.createElement("span");
-    const priceContainer = createPriceDisplay(product.price);
+    const priceContainer = createPriceDisplay(product.price, "price-display--card");
     const select = document.createElement("select");
     const option1 = document.createElement("option");
     const option2 = document.createElement("option");
@@ -189,7 +171,7 @@ function createAllProducts(products) {
   products.forEach((product) => {
     const div_product_card = document.createElement("div");
     const div_product_title = document.createElement("div");
-    const div_product_price = createPriceDisplay(product.price);
+    const div_product_price = createPriceDisplay(product.price, "price-display--card product-price");
     const product_status = document.createElement("div");
     const div_product_seller = document.createElement("div");
     const div_product_actions = document.createElement("div");
