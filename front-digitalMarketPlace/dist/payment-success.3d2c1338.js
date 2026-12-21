@@ -715,6 +715,7 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 
 },{}],"4u03Z":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
+var _priceFormatJs = require("./price-format.js");
 document.addEventListener("DOMContentLoaded", async ()=>{
     const state = document.getElementById("paymentState");
     const content = document.getElementById("paymentContent");
@@ -729,7 +730,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
         if (!response.ok) throw new Error(data.error || "\u0627\u0645\u06A9\u0627\u0646 \u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u067E\u0631\u062F\u0627\u062E\u062A \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F.");
         if (!data.transactionRef || !Array.isArray(data.orders) || data.orders.length === 0) throw new Error("\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0633\u0641\u0627\u0631\u0634 \u062A\u0623\u06CC\u06CC\u062F\u0634\u062F\u0647 \u0646\u0627\u0642\u0635 \u0627\u0633\u062A.");
         document.getElementById("transactionRef").textContent = String(data.transactionRef);
-        document.getElementById("paymentTotal").textContent = formatMoney(data.total);
+        (0, _priceFormatJs.renderPrice)(document.getElementById("paymentTotal"), data.total, "price-display--total");
         document.getElementById("paymentDate").textContent = data.paidAt ? new Date(data.paidAt).toLocaleString("fa-IR") : "\u062B\u0628\u062A \u0646\u0634\u062F\u0647";
         const products = document.getElementById("paymentProducts");
         products.replaceChildren();
@@ -739,7 +740,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
             const amount = document.createElement("strong");
             title.textContent = order.product?.title || "\u0645\u062D\u0635\u0648\u0644";
             amount.className = "product-amount";
-            amount.textContent = formatMoney(order.amount);
+            (0, _priceFormatJs.renderPrice)(amount, order.amount, "price-display--compact");
             item.append(title, amount);
             products.appendChild(item);
         });
@@ -775,11 +776,6 @@ function clearPurchasedCart() {
         return;
     }
 }
-function formatMoney(value) {
-    const amount = Number(value);
-    if (!Number.isFinite(amount)) return "\u0646\u0627\u0645\u0634\u062E\u0635";
-    return new Intl.NumberFormat("fa-IR").format(amount) + " \u062A\u0648\u0645\u0627\u0646";
-}
 function startRedirectCountdown() {
     const counter = document.getElementById("countdown");
     let remaining = 3;
@@ -793,7 +789,7 @@ function startRedirectCountdown() {
     }, 1000);
 }
 
-},{"./authFetch.js":"4DFrK"}],"4DFrK":[function(require,module,exports,__globalThis) {
+},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "authFetch", ()=>authFetch);
@@ -925,6 +921,69 @@ exports.export = function(dest, destName, get) {
     });
 };
 
-},{}]},["hKvmu","4u03Z"], "4u03Z", "parcelRequire94c2", {})
+},{}],"2vwQY":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);
+parcelHelpers.export(exports, "formatPrice", ()=>formatPrice);
+parcelHelpers.export(exports, "formatPriceInput", ()=>formatPriceInput);
+parcelHelpers.export(exports, "renderPrice", ()=>renderPrice);
+parcelHelpers.export(exports, "createPriceDisplay", ()=>createPriceDisplay);
+function normalizeNumericValue(value) {
+    return String(value ?? "").replace(/[۰-۹]/g, (digit)=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(digit))).replace(/[٠-٩]/g, (digit)=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(digit))).replace(/[٬,]/g, "").trim();
+}
+function toPriceDigits(value) {
+    return normalizeNumericValue(value).replace(/\D/g, "");
+}
+function formatPrice(value) {
+    const normalized = normalizeNumericValue(value);
+    const amount = Number(normalized);
+    if (!normalized || !Number.isFinite(amount)) return "\u0646\u0627\u0645\u0634\u062E\u0635";
+    return new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(amount) + " \u062A\u0648\u0645\u0627\u0646";
+}
+function formatPriceInput(input) {
+    if (!input) return;
+    const oldValue = input.value;
+    const oldCursor = input.selectionStart ?? oldValue.length;
+    const digitsBeforeCursor = toPriceDigits(oldValue.slice(0, oldCursor)).length;
+    const digits = toPriceDigits(oldValue);
+    const formatted = digits ? new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(Number(digits)) : "";
+    input.value = formatted;
+    let nextCursor = 0;
+    let countedDigits = 0;
+    while(nextCursor < formatted.length && countedDigits < digitsBeforeCursor){
+        if (/[۰-۹0-9]/.test(formatted[nextCursor])) countedDigits += 1;
+        nextCursor += 1;
+    }
+    input.setSelectionRange(nextCursor, nextCursor);
+}
+function renderPrice(container, value, extraClassNames = "") {
+    if (!container) return null;
+    container.classList.add("price-display");
+    String(extraClassNames).split(/\s+/).filter(Boolean).forEach((className)=>container.classList.add(className));
+    const formatted = formatPrice(value);
+    const hasUnit = formatted.endsWith(" \u062A\u0648\u0645\u0627\u0646");
+    const numberText = hasUnit ? formatted.slice(0, -6) : formatted;
+    const valueElement = document.createElement("span");
+    const unitElement = document.createElement("span");
+    valueElement.className = "price-display-value";
+    valueElement.textContent = numberText;
+    unitElement.className = "price-display-unit";
+    unitElement.textContent = hasUnit ? "\u062A\u0648\u0645\u0627\u0646" : "";
+    unitElement.hidden = !hasUnit;
+    container.replaceChildren(valueElement, unitElement);
+    container.setAttribute("aria-label", formatted);
+    return container;
+}
+function createPriceDisplay(value, extraClassNames = "") {
+    const container = document.createElement("span");
+    return renderPrice(container, value, extraClassNames);
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}]},["hKvmu","4u03Z"], "4u03Z", "parcelRequire94c2", {})
 
 //# sourceMappingURL=payment-success.3d2c1338.js.map

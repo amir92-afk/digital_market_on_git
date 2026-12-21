@@ -1268,7 +1268,7 @@ function createProduct(data) {
     // Add Value
     h3.textContent = data.title;
     p.textContent = data.description;
-    product_price.textContent = (0, _priceFormatJs.formatPrice)(data.price);
+    (0, _priceFormatJs.renderPrice)(product_price, data.price, "price-display--card");
     buttonDetail.textContent = "\u062C\u0632\u0650\u06CC\u06CC\u0627\u062A";
     buttonBuy.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0633\u0628\u062F\u062E\u0631\u06CC\u062F";
     buttonEdit.textContent = "\u0648\u06CC\u0631\u0627\u06CC\u0634";
@@ -1345,7 +1345,7 @@ function createProductAdmin(data) {
     // Add Value
     h3.textContent = data.title;
     p.textContent = data.description;
-    product_price.textContent = (0, _priceFormatJs.formatPrice)(data.price);
+    (0, _priceFormatJs.renderPrice)(product_price, data.price, "price-display--card");
     buttonDetail.textContent = "\u062C\u0632\u0650\u06CC\u06CC\u0627\u062A";
     buttonBuy.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0633\u0628\u062F\u062E\u0631\u06CC\u062F";
     buttonEdit.textContent = "\u0648\u06CC\u0631\u0627\u06CC\u0634";
@@ -1409,6 +1409,8 @@ parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);
 parcelHelpers.export(exports, "formatPrice", ()=>formatPrice);
 parcelHelpers.export(exports, "formatPriceInput", ()=>formatPriceInput);
+parcelHelpers.export(exports, "renderPrice", ()=>renderPrice);
+parcelHelpers.export(exports, "createPriceDisplay", ()=>createPriceDisplay);
 function normalizeNumericValue(value) {
     return String(value ?? "").replace(/[۰-۹]/g, (digit)=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(digit))).replace(/[٠-٩]/g, (digit)=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(digit))).replace(/[٬,]/g, "").trim();
 }
@@ -1440,6 +1442,28 @@ function formatPriceInput(input) {
         nextCursor += 1;
     }
     input.setSelectionRange(nextCursor, nextCursor);
+}
+function renderPrice(container, value, extraClassNames = "") {
+    if (!container) return null;
+    container.classList.add("price-display");
+    String(extraClassNames).split(/\s+/).filter(Boolean).forEach((className)=>container.classList.add(className));
+    const formatted = formatPrice(value);
+    const hasUnit = formatted.endsWith(" \u062A\u0648\u0645\u0627\u0646");
+    const numberText = hasUnit ? formatted.slice(0, -6) : formatted;
+    const valueElement = document.createElement("span");
+    const unitElement = document.createElement("span");
+    valueElement.className = "price-display-value";
+    valueElement.textContent = numberText;
+    unitElement.className = "price-display-unit";
+    unitElement.textContent = hasUnit ? "\u062A\u0648\u0645\u0627\u0646" : "";
+    unitElement.hidden = !hasUnit;
+    container.replaceChildren(valueElement, unitElement);
+    container.setAttribute("aria-label", formatted);
+    return container;
+}
+function createPriceDisplay(value, extraClassNames = "") {
+    const container = document.createElement("span");
+    return renderPrice(container, value, extraClassNames);
 }
 
 },{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"ln0YA":[function(require,module,exports,__globalThis) {

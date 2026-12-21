@@ -2596,4 +2596,76 @@ header .header-buttons > .header-cart-link .header-cart-count {
   font-weight: 700;
   display: inline-flex;
 }
+
+.price-display {
+  vertical-align: middle;
+  white-space: nowrap;
+  direction: rtl;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  display: inline-flex !important;
+}
+
+.price-display-value {
+  color: #2563eb;
+  font-variant-numeric: tabular-nums;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.5;
+  display: inline-block;
+}
+
+.price-display-unit {
+  color: #1d4ed8;
+  white-space: nowrap;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.6;
+  display: inline-flex;
+}
+
+.price-display-unit[hidden] {
+  display: none !important;
+}
+
+.price-display--compact .price-display-value {
+  font-size: 15px;
+}
+
+.price-display--compact .price-display-unit {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.price-display--total .price-display-value {
+  font-size: 24px;
+}
+
+.price-display--balance .price-display-value {
+  font-size: 30px;
+}
+
+.price-display--card .price-display-value {
+  font-size: 21px;
+}
+
+.seller-sale-price {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  display: flex;
+}
+
+.seller-sale-price .price-display {
+  margin: 0;
+}
 /*# sourceMappingURL=admin-product.78cc32dd.css.map */
