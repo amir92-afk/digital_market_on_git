@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch.js";
-import { formatPrice } from "./price-format.js";
+import { renderPrice } from "./price-format.js";
 const user = JSON.parse(localStorage.getItem("user"));
 
 let pendingProductDeletion = null;
@@ -173,7 +173,7 @@ export function createProduct(data) {
   // Add Value
   h3.textContent = data.title;
   p.textContent = data.description;
-  product_price.textContent = formatPrice(data.price);
+  renderPrice(product_price, data.price, "price-display--card");
   buttonDetail.textContent = "جزِییات";
   buttonBuy.textContent = "افزودن به سبدخرید";
   buttonEdit.textContent = "ویرایش";
@@ -259,7 +259,7 @@ export function createProductAdmin(data) {
   // Add Value
   h3.textContent = data.title;
   p.textContent = data.description;
-  product_price.textContent = formatPrice(data.price);
+  renderPrice(product_price, data.price, "price-display--card");
   buttonDetail.textContent = "جزِییات";
   buttonBuy.textContent = "افزودن به سبدخرید";
   buttonEdit.textContent = "ویرایش";
