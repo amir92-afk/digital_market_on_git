@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch.js";
-import { formatPrice, formatPriceInput, toPriceDigits } from "./price-format.js";
+import { renderPrice, formatPriceInput, toPriceDigits } from "./price-format.js";
 //inside newProduct.html
 const productForm = document.getElementById("productForm");
 const priceInput = document.getElementById("price");
@@ -143,8 +143,11 @@ function productDetail() {
         document.getElementById("category").textContent = data.category;
         document.getElementById("downloadCount").textContent =
           data.download_count;
-        document.getElementById("productPrice").textContent =
-          formatPrice(data.price);
+        renderPrice(
+          document.getElementById("productPrice"),
+          data.price,
+          "price-display--card"
+        );
         document.getElementById("productDesc").textContent = data.description;
       });
   }
