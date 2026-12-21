@@ -2673,3 +2673,33 @@ header .header-buttons > .header-cart-link .header-cart-count {
   max-width: none;
   margin: 0;
 }
+
+
+.pending-product-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 12px 0;
+  direction: rtl;
+}
+
+.pending-product-price-value {
+  color: #2563eb;
+  font-size: 21px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.pending-product-price-unit {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}

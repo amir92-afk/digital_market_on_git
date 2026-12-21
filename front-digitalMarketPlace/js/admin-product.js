@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch.js";
+import { formatPrice } from "./price-format.js";
 
 let pendingDeleteProduct = null;
 let adminDeleteInProgress = false;
@@ -70,7 +71,9 @@ function createProductAdmin(products) {
     const div = document.createElement("div");
     const h3 = document.createElement("h3");
     const span = document.createElement("span");
-    const p = document.createElement("p");
+    const priceContainer = document.createElement("div");
+    const priceValue = document.createElement("span");
+    const priceUnit = document.createElement("span");
     const select = document.createElement("select");
     const option1 = document.createElement("option");
     const option2 = document.createElement("option");
@@ -88,7 +91,15 @@ function createProductAdmin(products) {
     //Add value
     h3.textContent = product.title;
     span.textContent = product.seller.email;
-    p.textContent = product.price;
+    priceContainer.classList.add("pending-product-price");
+    priceValue.classList.add("pending-product-price-value");
+    priceUnit.classList.add("pending-product-price-unit");
+    const formattedPrice = formatPrice(product.price);
+    priceValue.textContent = formattedPrice.endsWith(" تومان")
+      ? formattedPrice.slice(0, -" تومان".length)
+      : formattedPrice;
+    priceUnit.textContent = "تومان";
+    priceContainer.append(priceValue, priceUnit);
     option1.textContent = "انتخاب کنید";
     option2.textContent = "inactive";
     option3.textContent = "active";
@@ -133,7 +144,7 @@ function createProductAdmin(products) {
     //Append Child
     div.appendChild(h3);
     div.appendChild(span);
-    div.appendChild(p);
+    div.appendChild(priceContainer);
     select.appendChild(option1);
     select.appendChild(option2);
     select.appendChild(option3);
