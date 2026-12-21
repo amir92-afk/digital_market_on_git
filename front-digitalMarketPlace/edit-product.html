@@ -7,13 +7,10 @@
     <link rel="stylesheet" href="./style/style.css" />
   </head>
   <body>
-    <header>
+    <header class="site-header">
       <div class="container">
         <a href="index.html" class="logo">دیجی‌فایل</a>
-        <div class="header-buttons">
-          <span class="user-name">فروشنده</span>
-          <button class="btn-secondary">خروج</button>
-        </div>
+        <nav class="header-buttons" data-site-header aria-label="ناوبری اصلی"></nav>
       </div>
     </header>
 
@@ -24,15 +21,15 @@
         <input type="hidden" id="productId" />
 
         <div class="form-group">
-          <label>عنوان محصول</label>
-          <input type="text" id="title"  required />
+          <label for="title">عنوان محصول</label>
+          <input type="text" id="title" required />
         </div>
 
         <div class="form-group">
-          <label>دسته‌بندی</label>
+          <label for="category">دسته‌بندی</label>
           <select id="category" required>
             <option value="">انتخاب کنید</option>
-            <option value="template" >قالب</option>
+            <option value="template">قالب</option>
             <option value="book">کتاب</option>
             <option value="course">آموزش</option>
             <option value="software">نرم‌افزار</option>
@@ -40,29 +37,39 @@
         </div>
 
         <div class="form-group">
-          <label>قیمت (تومان)</label>
-          <input type="number" id="price" required />
+          <label for="price">قیمت</label>
+          <div class="price-input-wrap">
+            <input
+              type="text"
+              id="price"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="مثلاً ۲۵۰٬۰۰۰"
+              aria-describedby="priceUnit"
+              required
+            />
+            <span id="priceUnit" class="price-input-unit">تومان</span>
+          </div>
         </div>
 
         <div class="form-group">
-          <label>توضیحات محصول</label>
+          <label for="description">توضیحات محصول</label>
           <textarea id="description" rows="5" required></textarea>
         </div>
 
         <div class="form-group">
-          <label>فایل جدید (اختیاری)</label>
-          <input type="file" id="file" accept=".zip,.pdf,.rar,.mp4" />
-          <small class="help-text"
-            >در صورت آپلود نکردن، فایل قبلی حفظ می‌شود</small
-          >
+          <label for="file">فایل جدید (اختیاری)</label>
+          <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.zip,.rar,.mp4" />
+          <small class="help-text">در صورت آپلود نکردن، فایل قبلی حفظ می‌شود</small>
         </div>
 
         <div class="form-buttons">
           <button type="submit" class="btn-primary">💾 ذخیره تغییرات</button>
-          <button class="btn-secondary">انصراف</button>
+          <button type="button" class="btn-secondary" onclick="history.back()">انصراف</button>
         </div>
       </form>
     </div>
-    <script src="./js/editProduct.js"></script>
+    <script type="module" src="./js/editProduct.js"></script>
+    <script type="module" src="./js/site-header.js"></script>
   </body>
 </html>

@@ -51,21 +51,30 @@ function createCartOrder() {
         //Add Event
         qty_btn_pos.addEventListener("click", ()=>{
             qty_value.textContent = parseInt(qty_value.textContent) + 1;
+            persistCartQuantity(item, qty_value.textContent);
             const user = JSON.parse(localStorage.getItem("user"));
-            user.quantity = qty_value.textContent;
-            localStorage.setItem("user", JSON.stringify(user));
+            if (user) {
+                user.quantity = qty_value.textContent;
+                localStorage.setItem("user", JSON.stringify(user));
+            }
             divCartItemTotal.textContent = update_one_TotalPrice(item.price, qty_value.textContent);
-            if (qty_btn_pos.parentNode.parentNode.parentNode.querySelectorAll(".cart-item").length == 1) spanTotal.textContent = update_one_TotalPrice(item.price, qty_value.textContent);
-            else spanTotal.textContent = updateTotalprice() + " \u062A\u0648\u0645\u0627\u0646";
+            const newTotal = updateTotalprice();
+            spanTotal.textContent = newTotal + " \u062A\u0648\u0645\u0627\u0646";
+            localStorage.setItem("total", JSON.stringify(newTotal));
         });
         qty_btn_mine.addEventListener("click", ()=>{
-            qty_value.textContent = parseInt(qty_value.textContent) - 1;
+            const nextQuantity = Math.max(1, parseInt(qty_value.textContent) - 1);
+            qty_value.textContent = nextQuantity;
+            persistCartQuantity(item, nextQuantity);
             const user = JSON.parse(localStorage.getItem("user"));
-            user.quantity = qty_value.textContent;
-            localStorage.setItem("user", JSON.stringify(user));
-            divCartItemTotal.textContent = update_one_TotalPrice(item.price, qty_value.textContent);
-            if (qty_btn_pos.parentNode.parentNode.parentNode.querySelectorAll(".cart-item").length === 1) spanTotal.textContent = update_one_TotalPrice(item.price, qty_value.textContent);
-            else spanTotal.textContent = updateTotalprice() + " \u062A\u0648\u0645\u0627\u0646";
+            if (user) {
+                user.quantity = nextQuantity;
+                localStorage.setItem("user", JSON.stringify(user));
+            }
+            divCartItemTotal.textContent = update_one_TotalPrice(item.price, nextQuantity);
+            const newTotal = updateTotalprice();
+            spanTotal.textContent = newTotal + " \u062A\u0648\u0645\u0627\u0646";
+            localStorage.setItem("total", JSON.stringify(newTotal));
         });
         remove_btn.addEventListener("click", ()=>{
             const order_fordelete = JSON.parse(localStorage.getItem("order")) || [];
@@ -144,6 +153,14 @@ function updateTotalprice() {
         total = total + parseInt(price.textContent);
     });
     return total;
+}
+function persistCartQuantity(item, quantity) {
+    const orders = JSON.parse(localStorage.getItem("order")) || [];
+    const updated = orders.map((order)=>String(order.id) === String(item.id) ? {
+            ...order,
+            quantity: Number(quantity)
+        } : order);
+    localStorage.setItem("order", JSON.stringify(updated));
 }
 
 //# sourceMappingURL=cartOrder.f20637fc.js.map

@@ -6,13 +6,10 @@
     <link rel="stylesheet" href="./style/style.css" />
   </head>
   <body>
-    <header>
+    <header class="site-header">
       <div class="container">
         <a href="index.html" class="logo">دیجی‌فایل</a>
-        <div class="header-buttons">
-          <span class="user-name">کاربر</span>
-          <button class="btn-secondary">خروج</button>
-        </div>
+        <nav class="header-buttons" data-site-header aria-label="ناوبری اصلی"></nav>
       </div>
     </header>
 
@@ -41,6 +38,7 @@
         </div>
       </div>
     </div>
-    <script src="./js/my-ticket.js"></script>
+    <script type="module" src="./js/my-ticket.js"></script>
+      <script type="module" src="./js/site-header.js"></script>
   </body>
 </html>

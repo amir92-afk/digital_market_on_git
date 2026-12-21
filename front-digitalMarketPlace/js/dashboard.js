@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch.js";
+import { renderPrice } from "./price-format.js";
 document.addEventListener("DOMContentLoaded", () => {
   const urlparams = new URLSearchParams(window.location.search);
   const btn_products = document.getElementById("products");
@@ -171,7 +172,7 @@ function createProductSeller(products) {
     div.style.marginBottom = "10px";
     //Add value
     h3.textContent = product.title;
-    p.textContent = product.price;
+    renderPrice(p, product.price, "price-display--card");
     button.textContent = "جزئیات";
     span.textContent = product.status;
     //Add event
@@ -222,7 +223,7 @@ function createProductAdmin(products) {
     //Add value
     h3.textContent = product.title;
     span.textContent = product.seller.email;
-    p.textContent = product.price;
+    renderPrice(p, product.price, "price-display--card");
     option1.textContent = "انتخاب کنید";
     option2.textContent = "inactive";
     option3.textContent = "active";

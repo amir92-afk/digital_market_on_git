@@ -1,5 +1,144 @@
 import { authFetch } from "./authFetch.js";
+import { renderPrice } from "./price-format.js";
 const user = JSON.parse(localStorage.getItem("user"));
+
+let pendingProductDeletion = null;
+let productDeletionInProgress = false;
+
+function ensureProductDeleteModal() {
+  const modal = document.getElementById("productDeleteModal");
+  if (!modal || typeof modal.showModal !== "function") return null;
+
+  if (modal.dataset.eventsBound !== "true") {
+    const closeButton = modal.querySelector(".modal-close");
+    const cancelButton = document.getElementById("productDeleteModalCancel");
+    const confirmButton = document.getElementById("productDeleteModalConfirm");
+
+    closeButton.addEventListener("click", closeProductDeleteModal);
+    cancelButton.addEventListener("click", closeProductDeleteModal);
+    confirmButton.addEventListener("click", confirmProductDeletion);
+
+    modal.addEventListener("click", (event) => {
+      if (event.target === modal && !productDeletionInProgress) {
+        closeProductDeleteModal();
+      }
+    });
+
+    modal.addEventListener("cancel", (event) => {
+      if (productDeletionInProgress) {
+        event.preventDefault();
+      }
+    });
+
+    modal.addEventListener("close", () => {
+      if (!productDeletionInProgress) pendingProductDeletion = null;
+    });
+
+    modal.dataset.eventsBound = "true";
+  }
+
+  return modal;
+}
+
+function openProductDeleteModal(product) {
+  const modal = ensureProductDeleteModal();
+  if (!modal) {
+    alert("پنجره تأیید حذف در این صفحه در دسترس نیست. صفحه را دوباره بارگذاری کنید.");
+    return;
+  }
+
+  pendingProductDeletion = product;
+  productDeletionInProgress = false;
+  document.getElementById("productDeleteModalName").textContent = product.title;
+  document.getElementById("productDeleteModalError").textContent = "";
+
+  const confirmButton = document.getElementById("productDeleteModalConfirm");
+  const cancelButton = document.getElementById("productDeleteModalCancel");
+  const closeButton = modal.querySelector(".modal-close");
+
+  confirmButton.disabled = false;
+  confirmButton.textContent = "بله، حذف شود";
+  cancelButton.disabled = false;
+  closeButton.disabled = false;
+
+  if (!modal.open) modal.showModal();
+}
+
+function closeProductDeleteModal() {
+  if (productDeletionInProgress) return;
+
+  const modal = document.getElementById("productDeleteModal");
+  pendingProductDeletion = null;
+  if (modal?.open) modal.close();
+}
+
+async function confirmProductDeletion() {
+  if (!pendingProductDeletion || productDeletionInProgress) return;
+
+  productDeletionInProgress = true;
+  const productId = pendingProductDeletion.id;
+  const confirmButton = document.getElementById("productDeleteModalConfirm");
+  const cancelButton = document.getElementById("productDeleteModalCancel");
+  const closeButton = document.querySelector("#productDeleteModal .modal-close");
+  const error = document.getElementById("productDeleteModalError");
+
+  confirmButton.disabled = true;
+  cancelButton.disabled = true;
+  closeButton.disabled = true;
+  confirmButton.textContent = "در حال حذف...";
+  error.textContent = "";
+
+  try {
+    const response = await authFetch(`http://127.0.0.1:8080/product/delete-product/${encodeURIComponent(productId)}`, {
+      method: "DELETE",
+    });
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || result.message !== "ok") {
+      throw new Error(result.message || "حذف محصول انجام نشد. دوباره تلاش کنید.");
+    }
+
+    productDeletionInProgress = false;
+    pendingProductDeletion = null;
+    const modal = document.getElementById("productDeleteModal");
+    if (modal?.open) modal.close();
+    await refreshHomepageProducts();
+  } catch (deleteError) {
+    error.textContent = deleteError.message || "خطایی هنگام حذف محصول رخ داد.";
+    productDeletionInProgress = false;
+    confirmButton.disabled = false;
+    cancelButton.disabled = false;
+    closeButton.disabled = false;
+    confirmButton.textContent = "بله، حذف شود";
+  }
+}
+
+async function refreshHomepageProducts() {
+  const productsGrid = document.getElementById("productsGrid");
+  if (!productsGrid) return;
+
+  try {
+    const response = await authFetch("http://127.0.0.1:8080/product/products", {
+      method: "GET",
+    });
+    if (!response.ok) throw new Error("دریافت دوباره محصولات ناموفق بود.");
+
+    const products = await response.json();
+    productsGrid.innerHTML = "";
+
+    const currentUser = JSON.parse(localStorage.getItem("user"));
+    products.forEach((product) => {
+      if (currentUser?.role === "admin") {
+        createProductAdmin(product);
+      } else {
+        createProduct(product);
+      }
+    });
+  } catch (error) {
+    console.error("خطا در به‌روزرسانی فهرست محصولات:", error);
+  }
+}
+
 export function createProduct(data) {
   const productsGrid = document.getElementById("productsGrid");
   const loading = productsGrid.querySelector(".loading");
@@ -28,17 +167,18 @@ export function createProduct(data) {
   buttonDelete.classList.add("delete-btn");
   divproductsGrid.classList.add("products-grid");
   product_card.classList.add("product-card");
-  product_price.classList.add("product-card");
+  product_price.classList.add("product-price");
   h3.classList.add("product-title");
   p.classList.add("product-description");
   // Add Value
   h3.textContent = data.title;
   p.textContent = data.description;
-  product_price.textContent = data.price;
+  renderPrice(product_price, data.price, "price-display--card");
   buttonDetail.textContent = "جزِییات";
   buttonBuy.textContent = "افزودن به سبدخرید";
   buttonEdit.textContent = "ویرایش";
   buttonDelete.textContent = "حذف";
+  buttonDelete.type = "button";
   //Add Event
   buttonDetail.addEventListener("click", () => {
     window.location.href = `product.html?id=${data.id}`;
@@ -47,25 +187,7 @@ export function createProduct(data) {
     window.location.href = `edit-product.html?id=${data.id}`;
   });
   buttonDelete.addEventListener("click", () => {
-    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`, { method: "DELETE" })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        console.log(data);
-        if (data.message === "ok") {
-          authFetch("http://127.0.0.1:8080/product/products")
-            .then((res) => {
-              return res.json();
-            })
-            .then((data) => {
-              productsGrid.innerHTML = "";
-              data.forEach((element) => {
-                createProduct(element);
-              });
-            });
-        }
-      });
+    openProductDeleteModal(data);
   });
   buttonBuy.addEventListener("click", () => {
     // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
@@ -131,17 +253,18 @@ export function createProductAdmin(data) {
   buttonDelete.classList.add("delete-btn");
   divproductsGrid.classList.add("products-grid");
   product_card.classList.add("product-card");
-  product_price.classList.add("product-card");
+  product_price.classList.add("product-price");
   h3.classList.add("product-title");
   p.classList.add("product-description");
   // Add Value
   h3.textContent = data.title;
   p.textContent = data.description;
-  product_price.textContent = data.price;
+  renderPrice(product_price, data.price, "price-display--card");
   buttonDetail.textContent = "جزِییات";
   buttonBuy.textContent = "افزودن به سبدخرید";
   buttonEdit.textContent = "ویرایش";
   buttonDelete.textContent = "حذف";
+  buttonDelete.type = "button";
   //Add Event
   buttonDetail.addEventListener("click", () => {
     window.location.href = `product.html?id=${data.id}`;
@@ -150,25 +273,7 @@ export function createProductAdmin(data) {
     window.location.href = `edit-product.html?id=${data.id}`;
   });
   buttonDelete.addEventListener("click", () => {
-    authFetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`, { method: "DELETE" })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        console.log(data);
-        if (data.message === "ok") {
-          authFetch("http://127.0.0.1:8080/product/products")
-            .then((res) => {
-              return res.json();
-            })
-            .then((data) => {
-              productsGrid.innerHTML = "";
-              data.forEach((element) => {
-                createProduct(element);
-              });
-            });
-        }
-      });
+    openProductDeleteModal(data);
   });
   buttonBuy.addEventListener("click", () => {
     // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)

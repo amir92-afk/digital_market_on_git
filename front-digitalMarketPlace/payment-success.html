@@ -1,0 +1,48 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>نتیجه پرداخت | دیجی‌فایل</title>
+    <link rel="stylesheet" href="./style/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a href="index.html" class="logo">دیجی‌فایل</a>
+        <nav class="header-buttons" data-site-header aria-label="ناوبری اصلی"></nav>
+      </div>
+    </header>
+    <main class="payment-success-page">
+      <section class="payment-success-card" aria-live="polite">
+        <div id="paymentSuccessIcon" class="payment-success-icon" aria-hidden="true" hidden>✓</div>
+        <h1 id="paymentHeading" class="payment-success-heading">در حال بررسی پرداخت...</h1>
+        <p id="paymentDescription" class="payment-success-description">لطفاً تا دریافت نتیجه تأیید از سرور صبر کنید.</p>
+        <div id="paymentState" class="payment-state">در حال دریافت اطلاعات تراکنش...</div>
+        <div id="paymentContent" hidden>
+          <div class="payment-details">
+            <div class="payment-detail-row">
+              <span class="payment-detail-label">کد پیگیری تراکنش</span>
+              <strong class="payment-detail-value" id="transactionRef"></strong>
+            </div>
+            <div class="payment-detail-row">
+              <span class="payment-detail-label">مبلغ پرداخت‌شده</span>
+              <strong class="payment-detail-value" id="paymentTotal"></strong>
+            </div>
+            <div class="payment-detail-row">
+              <span class="payment-detail-label">تاریخ ثبت سفارش</span>
+              <strong class="payment-detail-value" id="paymentDate"></strong>
+            </div>
+          </div>
+          <h2>محصولات خریداری‌شده</h2>
+          <ul id="paymentProducts" class="payment-products"></ul>
+          <p class="payment-countdown">تا انتقال خودکار به صفحه اصلی <strong id="countdown">۳</strong> ثانیه باقی مانده است.</p>
+          <a class="payment-home-link" href="index.html">بازگشت به صفحه اصلی</a>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./js/payment-success.js"></script>
+      <script type="module" src="./js/site-header.js"></script>
+  </body>
+</html>

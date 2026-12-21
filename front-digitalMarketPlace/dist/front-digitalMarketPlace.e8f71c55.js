@@ -714,6 +714,7 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 }
 
 },{}],"jDkOf":[function(require,module,exports,__globalThis) {
+var _authFetchJs = require("./authFetch.js");
 var _cartJs = require("./cart.js");
 var _servicesJs = require("./Services.js");
 document.addEventListener("DOMContentLoaded", ()=>{
@@ -732,44 +733,52 @@ document.addEventListener("DOMContentLoaded", ()=>{
     const orderIds = urlparams2.get("orderIds");
     const payment = urlparams.get("payment");
     if (payment === "success") {
-        const refId = urlparams.get("ref");
-        // const orderIds = urlparams.get("orderIds");
-        const status = "paid";
-        const total = JSON.parse(localStorage.getItem("total"));
-        const orders = JSON.parse(localStorage.getItem("order"));
-        const user = JSON.parse(localStorage.getItem("user"));
-        fetch("http://127.0.0.1:8080/product/create-order", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                orders: orders,
-                orderIds: orderIds,
-                status: status,
-                total: total,
-                userId: user.id,
-                refId: refId
-            })
-        }).then((res)=>{
-            return res.json();
-        }).then((data)=>{
-            if (data.message === "ok") {
-                localStorage.removeItem("total");
-                localStorage.removeItem("order");
-                user.quantity = "0";
-                localStorage.setItem("user", JSON.stringify(user));
-                if (orderIds) window.orderIds = orderIds;
-                document.getElementById("cartCount").textContent = user.quantity;
-                window.history.replaceState({}, "", window.location.pathname);
-            }
-        });
+        localStorage.removeItem("total");
+        localStorage.removeItem("order");
+        const user = JSON.parse(localStorage.getItem("user") || "null");
+        if (user) {
+            user.quantity = 0;
+            localStorage.setItem("user", JSON.stringify(user));
+        }
+        const cartCount = document.getElementById("cartCount");
+        if (cartCount) cartCount.textContent = "0";
+        window.history.replaceState({}, "", window.location.pathname);
+    } else if (payment === "failed") {
+        alert("\u067E\u0631\u062F\u0627\u062E\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F \u06CC\u0627 \u062A\u0648\u0633\u0637 \u062F\u0631\u06AF\u0627\u0647 \u062A\u0623\u06CC\u06CC\u062F \u0646\u0634\u062F.");
+        window.history.replaceState({}, "", window.location.pathname);
     }
     const loginBtn = document.getElementById("loginBtn");
     const registerBtn = document.getElementById("registerBtn");
     const logoutBtn = document.getElementById("logoutBtnnnn");
     const cartBtn = document.getElementById("cartBtn");
     const ticketBtn = document.getElementById("ticket");
+    const closeLoginBtn = document.getElementById("closeLogin");
+    const closeRegisterBtn = document.getElementById("closeReg");
+    document.getElementById("loginPass").addEventListener("keydown", (event)=>{
+        if (event.key === "Enter") {
+            event.preventDefault();
+            document.getElementById("doLogin").click();
+        }
+    });
+    document.getElementById("regPass").addEventListener("keydown", (event)=>{
+        if (event.key === "Enter") {
+            event.preventDefault();
+            document.getElementById("doRegister").click();
+        }
+    });
+    closeLoginBtn.addEventListener("click", ()=>{
+        document.getElementById("loginModal").classList.add("hidden");
+        document.getElementById("loginEmail").value = "";
+        document.getElementById("loginPass").value = "";
+        clearFieldError("loginPass", "loginPassError");
+    });
+    closeRegisterBtn.addEventListener("click", ()=>{
+        document.getElementById("registerModal").classList.add("hidden");
+        document.getElementById("regName").value = "";
+        document.getElementById("regEmail").value = "";
+        document.getElementById("regPass").value = "";
+        clearFieldError("regPass", "regPassError");
+    });
     main();
     document.getElementById("dashboard").addEventListener("click", (e)=>{
         e.preventDefault();
@@ -795,140 +804,440 @@ document.addEventListener("DOMContentLoaded", ()=>{
         if (currentUser.role !== "admin") window.location.href = "my-ticket.html";
         else window.location.href = "admin-ticket.html";
     });
+    if (window.location.hash === "#login") login();
+    if (window.location.hash === "#register") signUp();
 });
+function getStoredCartQuantity() {
+    try {
+        const orders = JSON.parse(localStorage.getItem("order") || "[]");
+        if (!Array.isArray(orders)) return 0;
+        return orders.reduce((total, item)=>{
+            const quantity = Number(item && item.quantity);
+            return total + (Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1);
+        }, 0);
+    } catch  {
+        return 0;
+    }
+}
+function updateHeaderAuthState(user) {
+    const isLoggedIn = Boolean(user && localStorage.getItem("token"));
+    document.getElementById("loginBtn").classList.toggle("hidden", isLoggedIn);
+    document.getElementById("registerBtn").classList.toggle("hidden", isLoggedIn);
+    document.getElementById("logoutBtnnnn").classList.toggle("hidden", !isLoggedIn);
+    document.getElementById("dashboard").classList.toggle("hidden", !isLoggedIn);
+    document.getElementById("ticket").classList.toggle("hidden", !isLoggedIn);
+    document.getElementById("cartBtn").classList.remove("hidden");
+    document.getElementById("cartCount").textContent = new Intl.NumberFormat("fa-IR").format(getStoredCartQuantity());
+    if (isLoggedIn) (0, _servicesJs.checkRoleforCreateproduct)(user);
+    else document.getElementById("newProduct").classList.add("hidden");
+}
 function main() {
-    const currentUser = JSON.parse(localStorage.getItem("user"));
-    if (currentUser) fetch("http://127.0.0.1:8080/product/products", {
+    const currentUser = JSON.parse(localStorage.getItem("user") || "null");
+    updateHeaderAuthState(currentUser);
+    if (currentUser && localStorage.getItem("token")) (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
         method: "GET"
     }).then((res)=>{
+        if (!res.ok) throw new Error("\u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F");
         return res.json();
     }).then((data)=>{
-        if (currentUser !== null) {
-            (0, _servicesJs.checkRoleforCreateproduct)(currentUser);
-            document.getElementById("loginBtn").classList.add("hidden");
-            document.getElementById("registerBtn").classList.add("hidden");
-            document.getElementById("logoutBtnnnn").classList.remove("hidden");
-        } else {
-            document.getElementById("loginBtn").classList.remove("hidden");
-            document.getElementById("registerBtn").classList.remove("hidden");
-            document.getElementById("logoutBtnnnn").classList.add("hidden");
-        }
-        if (data) data.forEach((element)=>{
-            if (currentUser.role !== "admin") (0, _cartJs.createProduct)(element);
-            else (0, _cartJs.createProductAdmin)(element);
-            if (currentUser) {
-                if (currentUser.quantity) document.getElementById("cartCount").textContent = currentUser.quantity;
-                else document.getElementById("cartCount").textContent = 0;
-            }
+        if (Array.isArray(data)) data.forEach((element)=>{
+            if (currentUser.role === "admin") (0, _cartJs.createProductAdmin)(element);
+            else (0, _cartJs.createProduct)(element);
         });
         else (0, _servicesJs.checkLoading)();
+    }).catch(()=>{
+        (0, _servicesJs.checkLoading)();
     });
-    else {
-        document.getElementById("logoutBtnnnn").classList.add("hidden");
-        document.getElementById("cartCount").textContent = 0;
-    }
+}
+function setFieldError(inputId, errorId, message) {
+    const input = document.getElementById(inputId);
+    const error = document.getElementById(errorId);
+    if (!input || !error) return;
+    error.textContent = message;
+    error.classList.toggle("hidden", !message);
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+}
+function clearFieldError(inputId, errorId) {
+    setFieldError(inputId, errorId, "");
+}
+function getPasswordValidationError(password) {
+    if (!password) return "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.";
+    if (password.length < 8) return "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F.";
+    return "";
+}
+function getSignupPasswordError(data) {
+    const validationError = Array.isArray(data.errors) ? data.errors.find((item)=>item.path === "password" || item.param === "password") : null;
+    if (validationError) return "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F.";
+    return data.error && /password/i.test(data.error) ? "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F." : "\u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u0644\u0637\u0641\u0627\u064B \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0648\u0627\u0631\u062F\u0634\u062F\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.";
 }
 function signUp() {
     document.getElementById("registerModal").classList.remove("hidden");
     const btnSignup = document.getElementById("doRegister");
-    btnSignup.addEventListener("click", ()=>{
-        const name = document.getElementById("regName").value;
-        const email = document.getElementById("regEmail").value;
-        const password = document.getElementById("regPass").value;
-        fetch("http://127.0.0.1:8080/auth/signup", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                name: name,
-                email: email,
-                password: password
-            })
-        }).then((res)=>{
-            return res.json();
-        }).then((data)=>{
-            if (data.message !== "ok") return new Error("invalid signup");
-            // const user = JSON.parse(localStorage.getItem("user"));
-            // checkRoleforCreateproduct(user);
+    const passwordInput = document.getElementById("regPass");
+    clearFieldError("regPass", "regPassError");
+    passwordInput.oninput = ()=>{
+        const password = passwordInput.value;
+        if (!password) {
+            clearFieldError("regPass", "regPassError");
+            return;
+        }
+        setFieldError("regPass", "regPassError", getPasswordValidationError(password));
+    };
+    btnSignup.onclick = async ()=>{
+        const name = document.getElementById("regName").value.trim();
+        const email = document.getElementById("regEmail").value.trim();
+        const password = passwordInput.value;
+        const passwordError = getPasswordValidationError(password);
+        if (passwordError) {
+            setFieldError("regPass", "regPassError", passwordError);
+            passwordInput.focus();
+            return;
+        }
+        clearFieldError("regPass", "regPassError");
+        try {
+            const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/signup", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    name,
+                    email,
+                    password
+                })
+            });
+            const data = await response.json();
+            if (!response.ok || data.message !== "ok") {
+                setFieldError("regPass", "regPassError", getSignupPasswordError(data));
+                return;
+            }
             document.getElementById("regName").value = "";
             document.getElementById("regEmail").value = "";
-            document.getElementById("regPass").value = "";
+            passwordInput.value = "";
+            passwordInput.setAttribute("aria-invalid", "false");
+            clearFieldError("regPass", "regPassError");
             document.getElementById("registerModal").classList.add("hidden");
             document.getElementById("loginModal").classList.remove("hidden");
             login();
-        });
-    });
+        } catch (error) {
+            setFieldError("regPass", "regPassError", "\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        }
+    };
 }
 function login() {
     document.getElementById("loginModal").classList.remove("hidden");
     const btnLogin = document.getElementById("doLogin");
-    btnLogin.addEventListener("click", ()=>{
-        const email = document.getElementById("loginEmail").value;
-        const password = document.getElementById("loginPass").value;
-        fetch("http://127.0.0.1:8080/auth/login", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                email: email,
-                password: password
-            })
-        }).then((res)=>{
-            return res.json();
-        }).then((data)=>{
-            if (data.message === "ok") {
-                document.getElementById("loginModal").classList.add("hidden");
-                localStorage.setItem("user", JSON.stringify(data.user));
-                localStorage.setItem("token", JSON.stringify(data.token));
-                document.getElementById("loginModal").classList.add("hidden");
-                document.getElementById("loginBtn").classList.add("hidden");
-                document.getElementById("registerBtn").classList.add("hidden");
-                document.getElementById("logoutBtnnnn").classList.remove("hidden");
-                (0, _servicesJs.checkRoleforCreateproduct)(data.user);
-                if (data.user.role !== "admin") fetch("http://127.0.0.1:8080/product/products", {
-                    method: "GET"
-                }).then((res)=>res.json()).then((data)=>{
-                    document.getElementById("productsGrid").innerHTML = "";
-                    data.forEach((products)=>{
-                        (0, _cartJs.createProduct)(products);
-                    });
-                });
-                else fetch("http://127.0.0.1:8080/product/products", {
-                    method: "GET"
-                }).then((res)=>res.json()).then((data)=>{
-                    document.getElementById("productsGrid").innerHTML = "";
-                    data.forEach((products)=>{
-                        (0, _cartJs.createProductAdmin)(products);
-                    });
-                });
+    const passwordInput = document.getElementById("loginPass");
+    clearFieldError("loginPass", "loginPassError");
+    passwordInput.oninput = ()=>{
+        if (passwordInput.value) clearFieldError("loginPass", "loginPassError");
+    };
+    btnLogin.onclick = async ()=>{
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = passwordInput.value;
+        if (!password) {
+            setFieldError("loginPass", "loginPassError", "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.");
+            passwordInput.focus();
+            return;
+        }
+        clearFieldError("loginPass", "loginPassError");
+        let data;
+        try {
+            const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/login", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    email,
+                    password
+                })
+            });
+            data = await response.json();
+            if (!response.ok || data.message !== "ok") {
+                setFieldError("loginPass", "loginPassError", response.status === 401 ? "\u0627\u06CC\u0645\u06CC\u0644 \u06CC\u0627 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0627\u0634\u062A\u0628\u0627\u0647 \u0627\u0633\u062A." : "\u0648\u0631\u0648\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0648\u0627\u0631\u062F\u0634\u062F\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.");
+                return;
             }
-        });
-    });
+        } catch (error) {
+            setFieldError("loginPass", "loginPassError", "\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+            return;
+        }
+        document.getElementById("loginEmail").value = "";
+        passwordInput.value = "";
+        passwordInput.setAttribute("aria-invalid", "false");
+        clearFieldError("loginPass", "loginPassError");
+        document.getElementById("loginModal").classList.add("hidden");
+        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("token", JSON.stringify(data.token));
+        updateHeaderAuthState(data.user);
+        try {
+            const productsResponse = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
+                method: "GET"
+            });
+            const products = await productsResponse.json();
+            document.getElementById("productsGrid").innerHTML = "";
+            products.forEach((product)=>{
+                if (data.user.role !== "admin") (0, _cartJs.createProduct)(product);
+                else (0, _cartJs.createProductAdmin)(product);
+            });
+        } catch (error) {
+            (0, _servicesJs.checkLoading)();
+        }
+    };
 }
 function logOut() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    document.getElementById("registerBtn").classList.remove("hidden");
-    document.getElementById("loginBtn").classList.remove("hidden");
-    document.getElementById("logoutBtnnnn").classList.add("hidden");
-    // const user = JSON.parse(localStorage.getItem("user"));
-    // checkRoleforCreateproduct(user);
-    document.getElementById("newProduct").classList.add("hidden");
+    updateHeaderAuthState(null);
 }
 function passDashboard() {
     if (window.orderIds) window.location.href = `dashboard.html?orderIds=${window.orderIds}`;
     else window.location.href = `dashboard.html`;
 }
 
-},{"./cart.js":"dK1xm","./Services.js":"ln0YA"}],"dK1xm":[function(require,module,exports,__globalThis) {
+},{"./authFetch.js":"4DFrK","./cart.js":"dK1xm","./Services.js":"ln0YA"}],"4DFrK":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "authFetch", ()=>authFetch);
+const inFlightRequests = new Map();
+const recentKeys = new Map();
+const KEY_LIFETIME_MS = 120000;
+function getRequestBodySignature(body) {
+    if (body === undefined || body === null) return "";
+    if (typeof FormData !== "undefined" && body instanceof FormData) {
+        const entries = Array.from(body.entries()).map(([name, value])=>{
+            if (value && typeof value === "object" && "name" in value && "size" in value) return [
+                name,
+                value.name,
+                value.size,
+                value.type,
+                value.lastModified
+            ];
+            return [
+                name,
+                String(value)
+            ];
+        });
+        entries.sort((a, b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+        return JSON.stringify(entries);
+    }
+    if (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) return body.toString();
+    if (typeof body === "string") return body;
+    try {
+        return JSON.stringify(body);
+    } catch (_) {
+        return String(body);
+    }
+}
+function getActionButton() {
+    const active = document.activeElement;
+    if (!active) return null;
+    if (active.matches("button, input[type='submit'], input[type='button']")) return active;
+    const form = active.closest && active.closest("form");
+    return form ? form.querySelector("button[type='submit'], button:not([type]), input[type='submit']") : null;
+}
+function lockActionButton(button) {
+    if (!button || button.disabled) return ()=>{};
+    const originalText = button.textContent;
+    button.disabled = true;
+    if (button.textContent.trim()) button.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u067E\u0631\u062F\u0627\u0632\u0634...";
+    return ()=>{
+        if (!button.isConnected) return;
+        button.disabled = false;
+        button.textContent = originalText;
+    };
+}
+async function authFetch(input, init = {}) {
+    const isRequest = typeof Request !== "undefined" && input instanceof Request;
+    const headers = new Headers(init.headers || (isRequest ? input.headers : undefined));
+    let token = localStorage.getItem("token");
+    if (token) {
+        try {
+            token = JSON.parse(token);
+        } catch (_) {}
+        if (typeof token === "string" && token) headers.set("Authorization", `Bearer ${token}`);
+    }
+    const method = String(init.method || (isRequest ? input.method : "GET")).toUpperCase();
+    const url = typeof input === "string" ? input : input.url;
+    const body = init.body;
+    const signature = JSON.stringify([
+        method,
+        url,
+        getRequestBodySignature(body)
+    ]);
+    const existing = inFlightRequests.get(signature);
+    if (existing) return existing.then((response)=>response.clone());
+    const isSafeMethod = [
+        "GET",
+        "HEAD",
+        "OPTIONS"
+    ].includes(method);
+    if (!isSafeMethod) {
+        let cached = recentKeys.get(signature);
+        if (!cached || cached.expiresAt <= Date.now()) {
+            const key = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+            cached = {
+                key,
+                expiresAt: Date.now() + KEY_LIFETIME_MS
+            };
+            recentKeys.set(signature, cached);
+        }
+        headers.set("Idempotency-Key", cached.key);
+    }
+    const releaseButton = lockActionButton(getActionButton());
+    const request = fetch(input, {
+        ...init,
+        method,
+        headers
+    }).finally(()=>{
+        releaseButton();
+        inFlightRequests.delete(signature);
+    });
+    inFlightRequests.set(signature, request);
+    return request.then((response)=>response.clone());
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"jnFvT":[function(require,module,exports,__globalThis) {
+exports.interopDefault = function(a) {
+    return a && a.__esModule ? a : {
+        default: a
+    };
+};
+exports.defineInteropFlag = function(a) {
+    Object.defineProperty(a, '__esModule', {
+        value: true
+    });
+};
+exports.exportAll = function(source, dest) {
+    Object.keys(source).forEach(function(key) {
+        if (key === 'default' || key === '__esModule' || Object.prototype.hasOwnProperty.call(dest, key)) return;
+        Object.defineProperty(dest, key, {
+            enumerable: true,
+            get: function() {
+                return source[key];
+            }
+        });
+    });
+    return dest;
+};
+exports.export = function(dest, destName, get) {
+    Object.defineProperty(dest, destName, {
+        enumerable: true,
+        get: get
+    });
+};
+
+},{}],"dK1xm":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "createProduct", ()=>createProduct);
 parcelHelpers.export(exports, "createProductAdmin", ()=>createProductAdmin);
 parcelHelpers.export(exports, "updateCartCount", ()=>updateCartCount);
+var _authFetchJs = require("./authFetch.js");
+var _priceFormatJs = require("./price-format.js");
 const user = JSON.parse(localStorage.getItem("user"));
+let pendingProductDeletion = null;
+let productDeletionInProgress = false;
+function ensureProductDeleteModal() {
+    const modal = document.getElementById("productDeleteModal");
+    if (!modal || typeof modal.showModal !== "function") return null;
+    if (modal.dataset.eventsBound !== "true") {
+        const closeButton = modal.querySelector(".modal-close");
+        const cancelButton = document.getElementById("productDeleteModalCancel");
+        const confirmButton = document.getElementById("productDeleteModalConfirm");
+        closeButton.addEventListener("click", closeProductDeleteModal);
+        cancelButton.addEventListener("click", closeProductDeleteModal);
+        confirmButton.addEventListener("click", confirmProductDeletion);
+        modal.addEventListener("click", (event)=>{
+            if (event.target === modal && !productDeletionInProgress) closeProductDeleteModal();
+        });
+        modal.addEventListener("cancel", (event)=>{
+            if (productDeletionInProgress) event.preventDefault();
+        });
+        modal.addEventListener("close", ()=>{
+            if (!productDeletionInProgress) pendingProductDeletion = null;
+        });
+        modal.dataset.eventsBound = "true";
+    }
+    return modal;
+}
+function openProductDeleteModal(product) {
+    const modal = ensureProductDeleteModal();
+    if (!modal) {
+        alert("\u067E\u0646\u062C\u0631\u0647 \u062A\u0623\u06CC\u06CC\u062F \u062D\u0630\u0641 \u062F\u0631 \u0627\u06CC\u0646 \u0635\u0641\u062D\u0647 \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A. \u0635\u0641\u062D\u0647 \u0631\u0627 \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u06A9\u0646\u06CC\u062F.");
+        return;
+    }
+    pendingProductDeletion = product;
+    productDeletionInProgress = false;
+    document.getElementById("productDeleteModalName").textContent = product.title;
+    document.getElementById("productDeleteModalError").textContent = "";
+    const confirmButton = document.getElementById("productDeleteModalConfirm");
+    const cancelButton = document.getElementById("productDeleteModalCancel");
+    const closeButton = modal.querySelector(".modal-close");
+    confirmButton.disabled = false;
+    confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    cancelButton.disabled = false;
+    closeButton.disabled = false;
+    if (!modal.open) modal.showModal();
+}
+function closeProductDeleteModal() {
+    if (productDeletionInProgress) return;
+    const modal = document.getElementById("productDeleteModal");
+    pendingProductDeletion = null;
+    if (modal?.open) modal.close();
+}
+async function confirmProductDeletion() {
+    if (!pendingProductDeletion || productDeletionInProgress) return;
+    productDeletionInProgress = true;
+    const productId = pendingProductDeletion.id;
+    const confirmButton = document.getElementById("productDeleteModalConfirm");
+    const cancelButton = document.getElementById("productDeleteModalCancel");
+    const closeButton = document.querySelector("#productDeleteModal .modal-close");
+    const error = document.getElementById("productDeleteModalError");
+    confirmButton.disabled = true;
+    cancelButton.disabled = true;
+    closeButton.disabled = true;
+    confirmButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062D\u0630\u0641...";
+    error.textContent = "";
+    try {
+        const response = await (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/delete-product/${encodeURIComponent(productId)}`, {
+            method: "DELETE"
+        });
+        const result = await response.json().catch(()=>({}));
+        if (!response.ok || result.message !== "ok") throw new Error(result.message || "\u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        productDeletionInProgress = false;
+        pendingProductDeletion = null;
+        const modal = document.getElementById("productDeleteModal");
+        if (modal?.open) modal.close();
+        await refreshHomepageProducts();
+    } catch (deleteError) {
+        error.textContent = deleteError.message || "\u062E\u0637\u0627\u06CC\u06CC \u0647\u0646\u06AF\u0627\u0645 \u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0631\u062E \u062F\u0627\u062F.";
+        productDeletionInProgress = false;
+        confirmButton.disabled = false;
+        cancelButton.disabled = false;
+        closeButton.disabled = false;
+        confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    }
+}
+async function refreshHomepageProducts() {
+    const productsGrid = document.getElementById("productsGrid");
+    if (!productsGrid) return;
+    try {
+        const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
+            method: "GET"
+        });
+        if (!response.ok) throw new Error("\u062F\u0631\u06CC\u0627\u0641\u062A \u062F\u0648\u0628\u0627\u0631\u0647 \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F.");
+        const products = await response.json();
+        productsGrid.innerHTML = "";
+        const currentUser = JSON.parse(localStorage.getItem("user"));
+        products.forEach((product)=>{
+            if (currentUser?.role === "admin") createProductAdmin(product);
+            else createProduct(product);
+        });
+    } catch (error) {
+        console.error("\u062E\u0637\u0627 \u062F\u0631 \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A:", error);
+    }
+}
 function createProduct(data) {
     const productsGrid = document.getElementById("productsGrid");
     const loading = productsGrid.querySelector(".loading");
@@ -955,17 +1264,18 @@ function createProduct(data) {
     buttonDelete.classList.add("delete-btn");
     divproductsGrid.classList.add("products-grid");
     product_card.classList.add("product-card");
-    product_price.classList.add("product-card");
+    product_price.classList.add("product-price");
     h3.classList.add("product-title");
     p.classList.add("product-description");
     // Add Value
     h3.textContent = data.title;
     p.textContent = data.description;
-    product_price.textContent = data.price;
+    (0, _priceFormatJs.renderPrice)(product_price, data.price, "price-display--card");
     buttonDetail.textContent = "\u062C\u0632\u0650\u06CC\u06CC\u0627\u062A";
     buttonBuy.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0633\u0628\u062F\u062E\u0631\u06CC\u062F";
     buttonEdit.textContent = "\u0648\u06CC\u0631\u0627\u06CC\u0634";
     buttonDelete.textContent = "\u062D\u0630\u0641";
+    buttonDelete.type = "button";
     //Add Event
     buttonDetail.addEventListener("click", ()=>{
         window.location.href = `product.html?id=${data.id}`;
@@ -974,19 +1284,7 @@ function createProduct(data) {
         window.location.href = `edit-product.html?id=${data.id}`;
     });
     buttonDelete.addEventListener("click", ()=>{
-        fetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`).then((res)=>{
-            return res.json();
-        }).then((data)=>{
-            console.log(data);
-            if (data.message === "ok") fetch("http://127.0.0.1:8080/product/products").then((res)=>{
-                return res.json();
-            }).then((data)=>{
-                productsGrid.innerHTML = "";
-                data.forEach((element)=>{
-                    createProduct(element);
-                });
-            });
-        });
+        openProductDeleteModal(data);
     });
     buttonBuy.addEventListener("click", ()=>{
         // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
@@ -1043,17 +1341,18 @@ function createProductAdmin(data) {
     buttonDelete.classList.add("delete-btn");
     divproductsGrid.classList.add("products-grid");
     product_card.classList.add("product-card");
-    product_price.classList.add("product-card");
+    product_price.classList.add("product-price");
     h3.classList.add("product-title");
     p.classList.add("product-description");
     // Add Value
     h3.textContent = data.title;
     p.textContent = data.description;
-    product_price.textContent = data.price;
+    (0, _priceFormatJs.renderPrice)(product_price, data.price, "price-display--card");
     buttonDetail.textContent = "\u062C\u0632\u0650\u06CC\u06CC\u0627\u062A";
     buttonBuy.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0633\u0628\u062F\u062E\u0631\u06CC\u062F";
     buttonEdit.textContent = "\u0648\u06CC\u0631\u0627\u06CC\u0634";
     buttonDelete.textContent = "\u062D\u0630\u0641";
+    buttonDelete.type = "button";
     //Add Event
     buttonDetail.addEventListener("click", ()=>{
         window.location.href = `product.html?id=${data.id}`;
@@ -1062,19 +1361,7 @@ function createProductAdmin(data) {
         window.location.href = `edit-product.html?id=${data.id}`;
     });
     buttonDelete.addEventListener("click", ()=>{
-        fetch(`http://127.0.0.1:8080/product/delete-product/${data.id}`).then((res)=>{
-            return res.json();
-        }).then((data)=>{
-            console.log(data);
-            if (data.message === "ok") fetch("http://127.0.0.1:8080/product/products").then((res)=>{
-                return res.json();
-            }).then((data)=>{
-                productsGrid.innerHTML = "";
-                data.forEach((element)=>{
-                    createProduct(element);
-                });
-            });
-        });
+        openProductDeleteModal(data);
     });
     buttonBuy.addEventListener("click", ()=>{
         // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
@@ -1118,37 +1405,70 @@ function updateCartCount() {
     localStorage.setItem("user", JSON.stringify(user));
 }
 
-},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"jnFvT":[function(require,module,exports,__globalThis) {
-exports.interopDefault = function(a) {
-    return a && a.__esModule ? a : {
-        default: a
-    };
-};
-exports.defineInteropFlag = function(a) {
-    Object.defineProperty(a, '__esModule', {
-        value: true
-    });
-};
-exports.exportAll = function(source, dest) {
-    Object.keys(source).forEach(function(key) {
-        if (key === 'default' || key === '__esModule' || Object.prototype.hasOwnProperty.call(dest, key)) return;
-        Object.defineProperty(dest, key, {
-            enumerable: true,
-            get: function() {
-                return source[key];
-            }
-        });
-    });
-    return dest;
-};
-exports.export = function(dest, destName, get) {
-    Object.defineProperty(dest, destName, {
-        enumerable: true,
-        get: get
-    });
-};
+},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY","@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"2vwQY":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);
+parcelHelpers.export(exports, "formatPrice", ()=>formatPrice);
+parcelHelpers.export(exports, "formatPriceInput", ()=>formatPriceInput);
+parcelHelpers.export(exports, "renderPrice", ()=>renderPrice);
+parcelHelpers.export(exports, "createPriceDisplay", ()=>createPriceDisplay);
+function normalizeNumericValue(value) {
+    return String(value ?? "").replace(/[۰-۹]/g, (digit)=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(digit))).replace(/[٠-٩]/g, (digit)=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(digit))).replace(/[٬,]/g, "").trim();
+}
+function toPriceDigits(value) {
+    return normalizeNumericValue(value).replace(/\D/g, "");
+}
+function formatPrice(value) {
+    const normalized = normalizeNumericValue(value);
+    const amount = Number(normalized);
+    if (!normalized || !Number.isFinite(amount)) return "\u0646\u0627\u0645\u0634\u062E\u0635";
+    return new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(amount) + " \u062A\u0648\u0645\u0627\u0646";
+}
+function formatPriceInput(input) {
+    if (!input) return;
+    const oldValue = input.value;
+    const oldCursor = input.selectionStart ?? oldValue.length;
+    const digitsBeforeCursor = toPriceDigits(oldValue.slice(0, oldCursor)).length;
+    const digits = toPriceDigits(oldValue);
+    const formatted = digits ? new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(Number(digits)) : "";
+    input.value = formatted;
+    let nextCursor = 0;
+    let countedDigits = 0;
+    while(nextCursor < formatted.length && countedDigits < digitsBeforeCursor){
+        if (/[۰-۹0-9]/.test(formatted[nextCursor])) countedDigits += 1;
+        nextCursor += 1;
+    }
+    input.setSelectionRange(nextCursor, nextCursor);
+}
+function renderPrice(container, value, extraClassNames = "") {
+    if (!container) return null;
+    container.classList.add("price-display");
+    String(extraClassNames).split(/\s+/).filter(Boolean).forEach((className)=>container.classList.add(className));
+    const formatted = formatPrice(value);
+    const hasUnit = formatted.endsWith(" \u062A\u0648\u0645\u0627\u0646");
+    const numberText = hasUnit ? formatted.slice(0, -6) : formatted;
+    const valueElement = document.createElement("span");
+    const unitElement = document.createElement("span");
+    valueElement.className = "price-display-value";
+    valueElement.textContent = numberText;
+    unitElement.className = "price-display-unit";
+    unitElement.textContent = hasUnit ? "\u062A\u0648\u0645\u0627\u0646" : "";
+    unitElement.hidden = !hasUnit;
+    container.replaceChildren(valueElement, unitElement);
+    container.setAttribute("aria-label", formatted);
+    return container;
+}
+function createPriceDisplay(value, extraClassNames = "") {
+    const container = document.createElement("span");
+    return renderPrice(container, value, extraClassNames);
+}
 
-},{}],"ln0YA":[function(require,module,exports,__globalThis) {
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"ln0YA":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "checkLoading", ()=>checkLoading);

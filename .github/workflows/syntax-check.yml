@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [master]
   push:
-    branches: [master, security/auth-hardening]
+    branches: [master, security/auth-hardening, chat-Edit, prevent-duplicate-submissions]
 
 jobs:
   syntax:
@@ -20,9 +20,35 @@ jobs:
           while IFS= read -r -d '' file; do
             node --check "$file"
           done < <(find Back-digitalMarketPlace -type d -name node_modules -prune -o -type f -name '*.js' -print0)
+      - name: Run backend security tests
+        run: npm test --prefix Back-digitalMarketPlace
       - name: Check frontend JavaScript modules
         shell: bash
         run: |
           while IFS= read -r -d '' file; do
             node --input-type=module --check < "$file"
           done < <(find front-digitalMarketPlace -type d -name node_modules -prune -o -type f -name '*.js' -print0)
+      - name: Install frontend dependencies
+        run: npm ci --prefix front-digitalMarketPlace
+      - name: Build every frontend page with Parcel
+        run: npm run build --prefix front-digitalMarketPlace
+      - name: Set up headless Chrome
+        uses: browser-actions/setup-chrome@v1
+        id: setup-chrome
+      - name: Test product deletion dialog in Chrome
+        shell: bash
+        run: |
+          python3 -m http.server 8765 --directory front-digitalMarketPlace >/tmp/digital-market-http.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+
+          for attempt in {1..20}; do
+            if curl -fsS http://127.0.0.1:8765/tests/product-delete-dialog.html >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/product-delete-dialog.html > /tmp/product-delete-dialog-test.html
+          grep -q 'data-test-result="passed"' /tmp/product-delete-dialog-test.html
+          grep 'همه آزمون‌های مودال حذف محصول موفق شدند' /tmp/product-delete-dialog-test.html

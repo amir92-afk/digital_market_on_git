@@ -1,10 +1,12 @@
 import { authFetch } from "./authFetch.js";
+import { renderPrice, createPriceDisplay } from "./price-format.js";
 document.addEventListener("DOMContentLoaded", () => {
   main();
   // totalPrice();
   document.getElementById("finalPayBtn").addEventListener("click", () => {
     const orders = JSON.parse(localStorage.getItem("order")) || [];
-    const total = document.getElementById("totalAmount").textContent;
+    const total = calculateTotal(orders);
+    localStorage.setItem("total", JSON.stringify(total));
 
     authFetch("http://127.0.0.1:8080/product/payment", {
       method: "POST",
@@ -25,10 +27,11 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 function main() {
   const payableAmount = document.getElementById("payableAmount");
-  const total = JSON.parse(localStorage.getItem("total")) || 0;
-  payableAmount.textContent = total + " تومان ";
-
-  document.getElementById("totalAmount").textContent = total + " تومان ";
+  const orders = JSON.parse(localStorage.getItem("order")) || [];
+  const total = calculateTotal(orders);
+  localStorage.setItem("total", JSON.stringify(total));
+  renderPrice(payableAmount, total, "price-display--total");
+  renderPrice(document.getElementById("totalAmount"), total, "price-display--total");
   // <div class="cart-item">
   //   <span class="item-name">کتاب آموزش جاوااسکریپت</span>
   //   <span class="item-price">85,000 تومان</span>
@@ -37,11 +40,11 @@ function main() {
   ordres.forEach((item) => {
     const div = document.createElement("div");
     const spanTitle = document.createElement("span");
-    const spanPrice = document.createElement("span");
+    const spanPrice = createPriceDisplay(item.price, "price-display--compact");
     div.classList.add("cart-item");
     spanTitle.classList.add("item-name");
     spanPrice.classList.add("item-price");
-    spanPrice.textContent = item.price;
+
     spanTitle.textContent = item.title;
     div.appendChild(spanTitle);
     div.appendChild(spanPrice);
@@ -49,12 +52,11 @@ function main() {
   });
 }
 
-function totalPrice() {
-  var itemTotalPrice = 0;
-  const ordres = JSON.parse(localStorage.getItem("order")) || [];
-  console.log(ordres);
-  ordres.forEach((item) => {
-    itemTotalPrice = item.price * item.quantity;
-    return itemTotalPrice;
-  });
+function calculateTotal(orders) {
+  return orders.reduce((total, item) => {
+    const price = Number(item.price);
+    const quantity = Number(item.quantity ?? 1);
+    if (!Number.isFinite(price) || !Number.isFinite(quantity)) return total;
+    return total + Math.round(price * quantity);
+  }, 0);
 }

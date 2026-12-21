@@ -1,104 +1,112 @@
 import { authFetch } from "./authFetch.js";
+import { formatPriceInput, toPriceDigits } from "./price-format.js";
+
+const editForm = document.getElementById("editForm");
+const priceInput = document.getElementById("price");
+
+if (priceInput) {
+  priceInput.addEventListener("input", () => {
+    formatPriceInput(priceInput);
+    priceInput.setCustomValidity("");
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   getEditProduct();
-  document.getElementById("editForm").addEventListener("submit", (e) => {
+
+  editForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    const price = toPriceDigits(priceInput.value);
+    const numericPrice = Number(price);
+
+    if (!price || !Number.isSafeInteger(numericPrice) || numericPrice <= 0) {
+      priceInput.setCustomValidity("قیمت را به‌صورت یک عدد صحیح بزرگ‌تر از صفر وارد کنید.");
+      priceInput.reportValidity();
+      return;
+    }
+
+    priceInput.setCustomValidity("");
     const urlParams = new URLSearchParams(window.location.search);
-    const isSeller = urlParams.get("seller");
-    e.preventDefault();
-    if (!isSeller) {
-      postEditProduct();
-    }
-    if (isSeller) {
-      postEditProductSeller();
-    }
+    const isSeller = Boolean(urlParams.get("seller"));
+    postEditProduct(isSeller, price);
   });
 });
-function getEditProduct() {
+
+async function getEditProduct() {
   const urlParams = new URLSearchParams(window.location.search);
   const productId = urlParams.get("id");
-  authFetch(`http://127.0.0.1:8080/product/product/${productId}`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  })
-    .then((res) => {
-      return res.json();
-    })
-    .then((data) => {
-      const id = document.getElementById("productId");
-      id.textContent = data.id;
-      const title = document.getElementById("title");
-      title.value = data.title;
-      const category = document.getElementById("category");
-      category.value = data.category;
-      const price = document.getElementById("price");
-      price.value = data.price;
-      const description = document.getElementById("description");
-      description.value = data.description;
+
+  if (!productId) {
+    window.location.href = "/";
+    return;
+  }
+
+  try {
+    const response = await authFetch(`http://127.0.0.1:8080/product/product/${encodeURIComponent(productId)}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
     });
+
+    if (!response.ok) {
+      throw new Error("دریافت اطلاعات محصول ناموفق بود.");
+    }
+
+    const data = await response.json();
+
+    document.getElementById("productId").value = data.id;
+    document.getElementById("title").value = data.title ?? "";
+    document.getElementById("category").value = data.category ?? "";
+    document.getElementById("description").value = data.description ?? "";
+
+    const numericPrice = Number(String(data.price ?? "").replace(/[٬,]/g, ""));
+    if (Number.isFinite(numericPrice) && numericPrice >= 0) {
+      priceInput.value = String(Math.round(numericPrice));
+      formatPriceInput(priceInput);
+    } else {
+      priceInput.value = "";
+    }
+  } catch (error) {
+    console.error("خطا در دریافت محصول:", error);
+    alert("اطلاعات محصول بارگذاری نشد. صفحه را دوباره بارگذاری کنید.");
+  }
 }
-function postEditProduct() {
-  const id = document.getElementById("productId").textContent;
 
-  const title = document.getElementById("title").value;
-
-  const category = document.getElementById("category").value;
-
-  const price = document.getElementById("price").value;
-
-  const description = document.getElementById("description").value;
-
+async function postEditProduct(isSeller, price) {
   const formData = new FormData();
-  formData.append("title", title);
+  formData.append("title", document.getElementById("title").value.trim());
   formData.append("price", price);
-  formData.append("category", category);
-  formData.append("description", description);
-  formData.append("id", id);
-  formData.append("file", document.getElementById("file").files[0]);
-  authFetch("http://127.0.0.1:8080/product/edit-product", {
-    method: "POST",
-    body: formData,
-  })
-    .then((res) => {
-      return res.json();
-    })
-    .then((data) => {
-      console.log(data);
-      if (data.message === "ok") {
-        window.location.href = "/";
-      }
+  formData.append("category", document.getElementById("category").value);
+  formData.append("description", document.getElementById("description").value.trim());
+  formData.append("id", document.getElementById("productId").value);
+
+  const selectedFile = document.getElementById("file").files[0];
+  if (selectedFile) {
+    formData.append("file", selectedFile);
+  }
+
+  const endpoint = isSeller
+    ? "http://127.0.0.1:8080/product/edit-product-seller"
+    : "http://127.0.0.1:8080/product/edit-product";
+
+  try {
+    const response = await authFetch(endpoint, {
+      method: "POST",
+      body: formData,
     });
-}
-function postEditProductSeller() {
-  const id = document.getElementById("productId").textContent;
 
-  const title = document.getElementById("title").value;
+    const data = await response.json();
 
-  const category = document.getElementById("category").value;
+    if (response.ok && data.message === "ok") {
+      window.location.href = "/";
+      return;
+    }
 
-  const price = document.getElementById("price").value;
-
-  const description = document.getElementById("description").value;
-
-  const formData = new FormData();
-  formData.append("title", title);
-  formData.append("price", price);
-  formData.append("category", category);
-  formData.append("description", description);
-  formData.append("id", id);
-  formData.append("file", document.getElementById("file").files[0]);
-  authFetch("http://127.0.0.1:8080/product/edit-product-seller", {
-    method: "POST",
-    body: formData,
-  })
-    .then((res) => {
-      return res.json();
-    })
-    .then((data) => {
-      console.log(data);
-      if (data.message === "ok") {
-        window.location.href = "/";
-      }
-    });
+    throw new Error(data.message || "ذخیره تغییرات ناموفق بود.");
+  } catch (error) {
+    console.error("خطا در ویرایش محصول:", error);
+    alert(error.message || "ذخیره تغییرات انجام نشد. دوباره تلاش کنید.");
+  }
 }

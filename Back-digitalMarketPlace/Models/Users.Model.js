@@ -1,8 +1,5 @@
 const { DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
-// const Review = require("./Review.Model");
-// const Product = require("./Product.Model");
-// const Order = require("./Order.Model");
 const User = sequelize.define(
   "User",
   {
@@ -13,7 +10,7 @@ const User = sequelize.define(
     },
     name: {
       type: DataTypes.STRING(100),
-      allowNull: false, // NOT NULL
+      allowNull: false,
       validate: {
         notEmpty: { msg: "نام نمی‌تواند خالی باشد" },
       },
@@ -21,7 +18,7 @@ const User = sequelize.define(
     email: {
       type: DataTypes.STRING(100),
       allowNull: false,
-      unique: true, // UNIQUE
+      unique: true,
       validate: {
         isEmail: { msg: "ایمیل نامعتبر است" },
       },
@@ -41,8 +38,8 @@ const User = sequelize.define(
   },
   {
     tableName: "users",
-    timestamps: true, // created_at و updated_at خودکار
-    underscored: true, // created_at به جای createdAt
+    timestamps: true,
+    underscored: true,
   },
 );
 

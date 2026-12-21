@@ -5,7 +5,7 @@ const { authenticate, authorize } = require("../middleware/auth");
 
 router.use(authenticate, authorize("admin"));
 router.get("/users", UserController.getUsers);
-router.post("/edit-role", UserController.postdeleteUser);
+router.post("/delete-user", UserController.postdeleteUser);
 router.get("/getuser/:id", UserController.getUserById);
 router.post("/edit-role/:id", UserController.getEditRole);
 

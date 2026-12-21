@@ -714,10 +714,15 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 }
 
 },{}],"jjYur":[function(require,module,exports,__globalThis) {
+var _authFetchJs = require("./authFetch.js");
+var _priceFormatJs = require("./price-format.js");
+let pendingDeleteProductId = null;
+let sellerDeleteInProgress = false;
 document.addEventListener("DOMContentLoaded", ()=>{
     const btn_sales = document.getElementById("sales");
     const btn_wallet = document.getElementById("wallet");
     const btn_products = document.getElementById("products");
+    setupDeleteModal();
     btn_products.addEventListener("click", ()=>{
         btn_products.classList.add("activee");
         btn_sales.classList.remove("activee");
@@ -747,94 +752,128 @@ document.addEventListener("DOMContentLoaded", ()=>{
     getProductSeller();
 });
 function createProductSeller(products) {
-    //   <div class="product-cardd">
-    //     <div class="product-infoo">
-    //       <h3 class="product-titlee">قالب حرفه‌ای وب‌سایت</h3>
-    //       <div class="product-pricee">120,000 تومان</div>
-    //       <div class="product-statuss status-pendingg">در انتظار تایید</div>
-    //     </div>
-    //     <div class="product-actionss">
-    //       <button class="edit-btnn">✏️ ویرایش</button>
-    //       <button class="delete-btnn">🗑️ حذف</button>
-    //     </div>
-    //   </div>
     const productsgrid = document.getElementById("productsgrid");
+    productsgrid.innerHTML = "";
     products.forEach((product)=>{
-        //Create Element
-        const div_product_cardd = document.createElement("div");
-        const div_product_infoo = document.createElement("div");
-        const div_product_pricee = document.createElement("div");
-        const div_product_statuss = document.createElement("div");
-        const div_product_actionss = document.createElement("div");
-        const h3 = document.createElement("h3");
-        const btn_Edit = document.createElement("button");
-        const btn_Delete = document.createElement("button");
-        //Add Class
-        div_product_cardd.classList.add("product-cardd");
-        div_product_infoo.classList.add("product-infoo");
-        div_product_pricee.classList.add("product-pricee");
-        div_product_statuss.classList.add("product-statuss");
-        div_product_actionss.classList.add("product-actionss");
-        h3.classList.add("product-titlee");
-        btn_Edit.classList.add("edit-btnn");
-        btn_Delete.classList.add("delete-btnn");
+        const productCard = document.createElement("div");
+        const productInfo = document.createElement("div");
+        const productPrice = document.createElement("div");
+        const productStatus = document.createElement("div");
+        const productActions = document.createElement("div");
+        const title = document.createElement("h3");
+        const editButton = document.createElement("button");
+        const deleteButton = document.createElement("button");
+        productCard.classList.add("product-cardd");
+        productInfo.classList.add("product-infoo");
+        productPrice.classList.add("product-pricee");
+        productStatus.classList.add("product-statuss");
+        productActions.classList.add("product-actionss");
+        title.classList.add("product-titlee");
+        editButton.classList.add("edit-btnn");
+        deleteButton.classList.add("delete-btnn");
         if (product.status === "pending") {
-            div_product_statuss.classList.add("status-pending");
-            div_product_statuss.textContent = "\u062F\u0631 \u0627\u0646\u062A\u0638\u0627\u0631 \u062A\u0627\u06CC\u06CC\u062F";
+            productStatus.classList.add("status-pending");
+            productStatus.textContent = "\u062F\u0631 \u0627\u0646\u062A\u0638\u0627\u0631 \u062A\u0627\u06CC\u06CC\u062F";
         } else if (product.status === "inactive") {
-            div_product_statuss.classList.add("status-inactive");
-            div_product_statuss.textContent = "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644";
+            productStatus.classList.add("status-inactive");
+            productStatus.textContent = "\u063A\u06CC\u0631\u0641\u0639\u0627\u0644";
         } else if (product.status === "active") {
-            div_product_statuss.classList.add("status-active");
-            div_product_statuss.textContent = "\u0641\u0639\u0627\u0644";
+            productStatus.classList.add("status-active");
+            productStatus.textContent = "\u0641\u0639\u0627\u0644";
         }
-        //Add value
-        h3.textContent = product.title;
-        div_product_pricee.textContent = "\u062A\u0648\u0645\u0627\u0646" + product.price;
-        btn_Edit.textContent = "\u270F\uFE0F \u0648\u06CC\u0631\u0627\u06CC\u0634";
-        btn_Delete.textContent = "\uD83D\uDDD1\uFE0F \u062D\u0630\u0641";
-        //Add ID
-        btn_Edit.setAttribute("prodId", product.id);
-        btn_Delete.setAttribute("prodId", product.id);
-        //Add Event
-        const closeModalBtn = document.getElementById("closeModalBtn");
-        const modalDelete = document.getElementById("deleteModal");
-        const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
-        const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
-        btn_Edit.addEventListener("click", ()=>{
-            window.location.href = `edit-product.html?id=${product.id}&seller=true`;
+        title.textContent = product.title;
+        (0, _priceFormatJs.renderPrice)(productPrice, product.price, "price-display--card");
+        editButton.textContent = "\u270F\uFE0F \u0648\u06CC\u0631\u0627\u06CC\u0634";
+        deleteButton.textContent = "\uD83D\uDDD1\uFE0F \u062D\u0630\u0641";
+        editButton.type = "button";
+        deleteButton.type = "button";
+        editButton.addEventListener("click", ()=>{
+            window.location.href = `edit-product.html?id=${encodeURIComponent(product.id)}&seller=true`;
         });
-        btn_Delete.addEventListener("click", ()=>{
-            modalDelete.classList.remove("hidden");
-            confirmDeleteBtn.addEventListener("click", ()=>{
-                fetch(`http://127.0.0.1:8080/product/delete-product/${product.id}`).then((res)=>{
-                    return res.json();
-                }).then((data)=>{
-                    if (data.message === "ok") getProductSeller();
-                });
-            });
+        deleteButton.addEventListener("click", ()=>{
+            openDeleteModal(product);
         });
-        closeModalBtn.addEventListener("click", ()=>{
-            modalDelete.classList.add("hidden");
-        });
-        cancelDeleteBtn.addEventListener("click", ()=>{
-            modalDelete.classList.add("hidden");
-        });
-        //Append Child
-        div_product_infoo.appendChild(h3);
-        div_product_infoo.appendChild(div_product_pricee);
-        div_product_infoo.appendChild(div_product_statuss);
-        div_product_cardd.appendChild(div_product_infoo);
-        div_product_actionss.appendChild(btn_Edit);
-        div_product_actionss.appendChild(btn_Delete);
-        div_product_cardd.appendChild(div_product_actionss);
-        productsgrid.appendChild(div_product_cardd);
+        productInfo.appendChild(title);
+        productInfo.appendChild(productPrice);
+        productInfo.appendChild(productStatus);
+        productCard.appendChild(productInfo);
+        productActions.appendChild(editButton);
+        productActions.appendChild(deleteButton);
+        productCard.appendChild(productActions);
+        productsgrid.appendChild(productCard);
     });
+}
+function setupDeleteModal() {
+    const modal = document.getElementById("deleteModal");
+    const closeButton = document.getElementById("closeModalBtn");
+    const cancelButton = document.getElementById("cancelDeleteBtn");
+    const confirmButton = document.getElementById("confirmDeleteBtn");
+    closeButton.addEventListener("click", closeDeleteModal);
+    cancelButton.addEventListener("click", closeDeleteModal);
+    confirmButton.addEventListener("click", confirmDeleteProduct);
+    modal.addEventListener("click", (event)=>{
+        if (event.target === modal && !sellerDeleteInProgress) closeDeleteModal();
+    });
+    modal.addEventListener("cancel", (event)=>{
+        if (sellerDeleteInProgress) event.preventDefault();
+    });
+}
+function openDeleteModal(product) {
+    const modal = document.getElementById("deleteModal");
+    pendingDeleteProductId = product.id;
+    sellerDeleteInProgress = false;
+    document.getElementById("deleteProductTitle").textContent = product.title;
+    document.getElementById("deleteModalError").textContent = "";
+    const confirmButton = document.getElementById("confirmDeleteBtn");
+    confirmButton.disabled = false;
+    confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    document.getElementById("cancelDeleteBtn").disabled = false;
+    document.getElementById("closeModalBtn").disabled = false;
+    if (!modal.open) modal.showModal();
+}
+function closeDeleteModal() {
+    if (sellerDeleteInProgress) return;
+    const modal = document.getElementById("deleteModal");
+    pendingDeleteProductId = null;
+    if (modal.open) modal.close();
+}
+async function confirmDeleteProduct() {
+    if (pendingDeleteProductId === null || sellerDeleteInProgress) return;
+    sellerDeleteInProgress = true;
+    const productId = pendingDeleteProductId;
+    const modal = document.getElementById("deleteModal");
+    const confirmButton = document.getElementById("confirmDeleteBtn");
+    const cancelButton = document.getElementById("cancelDeleteBtn");
+    const closeButton = document.getElementById("closeModalBtn");
+    const errorMessage = document.getElementById("deleteModalError");
+    confirmButton.disabled = true;
+    cancelButton.disabled = true;
+    closeButton.disabled = true;
+    confirmButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062D\u0630\u0641...";
+    errorMessage.textContent = "";
+    try {
+        const response = await (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/delete-product/${encodeURIComponent(productId)}`, {
+            method: "DELETE"
+        });
+        const data = await response.json().catch(()=>({}));
+        if (!response.ok || data.message !== "ok") throw new Error(data.message || "\u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        sellerDeleteInProgress = false;
+        pendingDeleteProductId = null;
+        if (modal.open) modal.close();
+        getProductSeller();
+    } catch (error) {
+        errorMessage.textContent = error.message || "\u062E\u0637\u0627\u06CC\u06CC \u0647\u0646\u06AF\u0627\u0645 \u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0631\u062E \u062F\u0627\u062F.";
+        sellerDeleteInProgress = false;
+        confirmButton.disabled = false;
+        cancelButton.disabled = false;
+        closeButton.disabled = false;
+        confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    }
 }
 function getProductSeller() {
     const user = JSON.parse(localStorage.getItem("user"));
     const token = JSON.parse(localStorage.getItem("token"));
-    fetch("http://127.0.0.1:8080/product/sellerProduct", {
+    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/sellerProduct", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -866,7 +905,7 @@ function createSellerSales(products) {
         const div_sale_status = document.createElement("div");
         const strong = document.createElement("strong");
         const span_date = document.createElement("span");
-        const span_price = document.createElement("span");
+        const span_price = document.createElement("div");
         const span_seller = document.createElement("span");
         //Add class
         div_sale_item.classList.add("sale-itemm");
@@ -875,7 +914,10 @@ function createSellerSales(products) {
         //Add value
         strong.textContent = product.product.title;
         span_date.textContent = "\u062A\u0627\u0631\u06CC\u062E: " + product.createdAt.split("-")[0];
-        span_price.textContent = product.product.price;
+        span_price.classList.add("seller-sale-price");
+        const price_label = document.createElement("span");
+        price_label.textContent = "\u0645\u0628\u0644\u063A:";
+        span_price.append(price_label, (0, _priceFormatJs.createPriceDisplay)(product.product.price, "price-display--compact"));
         span_seller.textContent = "\u062E\u0631\u06CC\u062F\u0627\u0631:" + product.buyer.name;
         div_sale_status.textContent = product.status;
         //Add id
@@ -892,7 +934,7 @@ function createSellerSales(products) {
 }
 function getSellerSales() {
     const token = JSON.parse(localStorage.getItem("token"));
-    fetch("http://127.0.0.1:8080/product/seller-sales", {
+    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/seller-sales", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -909,7 +951,7 @@ function getSellerSales() {
 }
 function getbalanceUser() {
     const token = JSON.parse(localStorage.getItem("token"));
-    fetch("http://127.0.0.1:8080/product/user-balance", {
+    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/user-balance", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -919,10 +961,205 @@ function getbalanceUser() {
         })
     }).then((res)=>res.json()).then((balance)=>{
         const balance_user = document.getElementById("balance-amountt");
-        balance_user.textContent = balance.split('.')[0] + "\u062A\u0648\u0645\u0627\u0646";
+        (0, _priceFormatJs.renderPrice)(balance_user, balance, "price-display--balance");
     });
 }
 
-},{}]},["hLKB3","jjYur"], "jjYur", "parcelRequire94c2", {})
+},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "authFetch", ()=>authFetch);
+const inFlightRequests = new Map();
+const recentKeys = new Map();
+const KEY_LIFETIME_MS = 120000;
+function getRequestBodySignature(body) {
+    if (body === undefined || body === null) return "";
+    if (typeof FormData !== "undefined" && body instanceof FormData) {
+        const entries = Array.from(body.entries()).map(([name, value])=>{
+            if (value && typeof value === "object" && "name" in value && "size" in value) return [
+                name,
+                value.name,
+                value.size,
+                value.type,
+                value.lastModified
+            ];
+            return [
+                name,
+                String(value)
+            ];
+        });
+        entries.sort((a, b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+        return JSON.stringify(entries);
+    }
+    if (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) return body.toString();
+    if (typeof body === "string") return body;
+    try {
+        return JSON.stringify(body);
+    } catch (_) {
+        return String(body);
+    }
+}
+function getActionButton() {
+    const active = document.activeElement;
+    if (!active) return null;
+    if (active.matches("button, input[type='submit'], input[type='button']")) return active;
+    const form = active.closest && active.closest("form");
+    return form ? form.querySelector("button[type='submit'], button:not([type]), input[type='submit']") : null;
+}
+function lockActionButton(button) {
+    if (!button || button.disabled) return ()=>{};
+    const originalText = button.textContent;
+    button.disabled = true;
+    if (button.textContent.trim()) button.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u067E\u0631\u062F\u0627\u0632\u0634...";
+    return ()=>{
+        if (!button.isConnected) return;
+        button.disabled = false;
+        button.textContent = originalText;
+    };
+}
+async function authFetch(input, init = {}) {
+    const isRequest = typeof Request !== "undefined" && input instanceof Request;
+    const headers = new Headers(init.headers || (isRequest ? input.headers : undefined));
+    let token = localStorage.getItem("token");
+    if (token) {
+        try {
+            token = JSON.parse(token);
+        } catch (_) {}
+        if (typeof token === "string" && token) headers.set("Authorization", `Bearer ${token}`);
+    }
+    const method = String(init.method || (isRequest ? input.method : "GET")).toUpperCase();
+    const url = typeof input === "string" ? input : input.url;
+    const body = init.body;
+    const signature = JSON.stringify([
+        method,
+        url,
+        getRequestBodySignature(body)
+    ]);
+    const existing = inFlightRequests.get(signature);
+    if (existing) return existing.then((response)=>response.clone());
+    const isSafeMethod = [
+        "GET",
+        "HEAD",
+        "OPTIONS"
+    ].includes(method);
+    if (!isSafeMethod) {
+        let cached = recentKeys.get(signature);
+        if (!cached || cached.expiresAt <= Date.now()) {
+            const key = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+            cached = {
+                key,
+                expiresAt: Date.now() + KEY_LIFETIME_MS
+            };
+            recentKeys.set(signature, cached);
+        }
+        headers.set("Idempotency-Key", cached.key);
+    }
+    const releaseButton = lockActionButton(getActionButton());
+    const request = fetch(input, {
+        ...init,
+        method,
+        headers
+    }).finally(()=>{
+        releaseButton();
+        inFlightRequests.delete(signature);
+    });
+    inFlightRequests.set(signature, request);
+    return request.then((response)=>response.clone());
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"jnFvT":[function(require,module,exports,__globalThis) {
+exports.interopDefault = function(a) {
+    return a && a.__esModule ? a : {
+        default: a
+    };
+};
+exports.defineInteropFlag = function(a) {
+    Object.defineProperty(a, '__esModule', {
+        value: true
+    });
+};
+exports.exportAll = function(source, dest) {
+    Object.keys(source).forEach(function(key) {
+        if (key === 'default' || key === '__esModule' || Object.prototype.hasOwnProperty.call(dest, key)) return;
+        Object.defineProperty(dest, key, {
+            enumerable: true,
+            get: function() {
+                return source[key];
+            }
+        });
+    });
+    return dest;
+};
+exports.export = function(dest, destName, get) {
+    Object.defineProperty(dest, destName, {
+        enumerable: true,
+        get: get
+    });
+};
+
+},{}],"2vwQY":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);
+parcelHelpers.export(exports, "formatPrice", ()=>formatPrice);
+parcelHelpers.export(exports, "formatPriceInput", ()=>formatPriceInput);
+parcelHelpers.export(exports, "renderPrice", ()=>renderPrice);
+parcelHelpers.export(exports, "createPriceDisplay", ()=>createPriceDisplay);
+function normalizeNumericValue(value) {
+    return String(value ?? "").replace(/[۰-۹]/g, (digit)=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(digit))).replace(/[٠-٩]/g, (digit)=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(digit))).replace(/[٬,]/g, "").trim();
+}
+function toPriceDigits(value) {
+    return normalizeNumericValue(value).replace(/\D/g, "");
+}
+function formatPrice(value) {
+    const normalized = normalizeNumericValue(value);
+    const amount = Number(normalized);
+    if (!normalized || !Number.isFinite(amount)) return "\u0646\u0627\u0645\u0634\u062E\u0635";
+    return new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(amount) + " \u062A\u0648\u0645\u0627\u0646";
+}
+function formatPriceInput(input) {
+    if (!input) return;
+    const oldValue = input.value;
+    const oldCursor = input.selectionStart ?? oldValue.length;
+    const digitsBeforeCursor = toPriceDigits(oldValue.slice(0, oldCursor)).length;
+    const digits = toPriceDigits(oldValue);
+    const formatted = digits ? new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(Number(digits)) : "";
+    input.value = formatted;
+    let nextCursor = 0;
+    let countedDigits = 0;
+    while(nextCursor < formatted.length && countedDigits < digitsBeforeCursor){
+        if (/[۰-۹0-9]/.test(formatted[nextCursor])) countedDigits += 1;
+        nextCursor += 1;
+    }
+    input.setSelectionRange(nextCursor, nextCursor);
+}
+function renderPrice(container, value, extraClassNames = "") {
+    if (!container) return null;
+    container.classList.add("price-display");
+    String(extraClassNames).split(/\s+/).filter(Boolean).forEach((className)=>container.classList.add(className));
+    const formatted = formatPrice(value);
+    const hasUnit = formatted.endsWith(" \u062A\u0648\u0645\u0627\u0646");
+    const numberText = hasUnit ? formatted.slice(0, -6) : formatted;
+    const valueElement = document.createElement("span");
+    const unitElement = document.createElement("span");
+    valueElement.className = "price-display-value";
+    valueElement.textContent = numberText;
+    unitElement.className = "price-display-unit";
+    unitElement.textContent = hasUnit ? "\u062A\u0648\u0645\u0627\u0646" : "";
+    unitElement.hidden = !hasUnit;
+    container.replaceChildren(valueElement, unitElement);
+    container.setAttribute("aria-label", formatted);
+    return container;
+}
+function createPriceDisplay(value, extraClassNames = "") {
+    const container = document.createElement("span");
+    return renderPrice(container, value, extraClassNames);
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}]},["hLKB3","jjYur"], "jjYur", "parcelRequire94c2", {})
 
 //# sourceMappingURL=seller-product.7e1073aa.js.map

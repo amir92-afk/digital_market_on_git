@@ -14,9 +14,9 @@ const Ticket = sequelize.define(
       type: DataTypes.ENUM("low", "medium", "high"),
       defaultValue: "medium",
     },
-    user_id: { type: DataTypes.INTEGER, allowNull: false }, // کاربر ایجادکننده تیکت
+    user_id: { type: DataTypes.INTEGER, allowNull: false },
     admin_answer: { type: DataTypes.TEXT, allowNull: true },
-    answered_by: { type: DataTypes.INTEGER, allowNull: true }, // ادمین پاسخ‌دهنده
+    answered_by: { type: DataTypes.INTEGER, allowNull: true },
     answered_at: { type: DataTypes.DATE, allowNull: true },
   },
   {

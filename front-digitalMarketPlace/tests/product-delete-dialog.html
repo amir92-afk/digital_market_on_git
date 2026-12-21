@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Product deletion dialog smoke test</title>
+    <link rel="stylesheet" href="../style/style.css" />
+  </head>
+  <body>
+    <main class="container" id="productsGrid"></main>
+    <dialog
+      id="productDeleteModal"
+      class="product-delete-dialog"
+      aria-labelledby="productDeleteModalTitle"
+    >
+      <div class="modal-container">
+        <div class="modal-header">
+          <h3 id="productDeleteModalTitle">🗑️ حذف محصول</h3>
+          <button type="button" class="modal-close" aria-label="بستن">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>آیا از حذف محصول <strong id="productDeleteModalName"></strong> مطمئن هستید؟</p>
+          <p class="warning-text">این عمل غیرقابل بازگشت است.</p>
+          <p id="productDeleteModalError" class="delete-modal-error" role="alert"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="productDeleteModalConfirm" class="delete-confirm-btn">بله، حذف شود</button>
+          <button type="button" id="productDeleteModalCancel" class="delete-cancel-btn">انصراف</button>
+        </div>
+      </div>
+    </dialog>
+    <p id="testOutput" role="status">در حال اجرای تست...</p>
+    <script type="module">
+      import { createProductAdmin } from "../js/cart.js";
+      import { formatPrice, renderPrice } from "../js/price-format.js";
+
+      const output = document.getElementById("testOutput");
+      const dialog = document.getElementById("productDeleteModal");
+      let deleteCalls = 0;
+      let failNextDelete = false;
+
+      window.fetch = async (input, init = {}) => {
+        const url = typeof input === "string" ? input : input.url;
+        const method = String(init.method || "GET").toUpperCase();
+
+        if (method === "DELETE" && url.includes("/product/delete-product/")) {
+          deleteCalls += 1;
+          const failed = failNextDelete;
+          failNextDelete = false;
+          return new Response(
+            JSON.stringify({ message: failed ? "خطای آزمایشی حذف" : "ok" }),
+            {
+              status: failed ? 500 : 200,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
+        }
+
+        if (method === "GET" && url.endsWith("/product/products")) {
+          return new Response("[]", {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          });
+        }
+
+        throw new Error("درخواست پیش‌بینی‌نشده در تست مرورگر: " + method + " " + url);
+      };
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+
+      async function waitFor(condition, message) {
+        const deadline = Date.now() + 3000;
+        while (Date.now() < deadline) {
+          if (condition()) return;
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        throw new Error(message);
+      }
+
+      try {
+        assert(
+          formatPrice("250000.00") === "۲۵۰٬۰۰۰ تومان",
+          "قیمت اعشاری دیتابیس به قالب فارسی سه‌رقمی تبدیل نشد.",
+        );
+
+        const samplePrice = document.createElement("span");
+        renderPrice(samplePrice, "250000.00", "price-display--card");
+        assert(
+          samplePrice.querySelector(".price-display-value")?.textContent === "۲۵۰٬۰۰۰",
+          "عدد قیمت در قالب مشترک درست نمایش داده نشد.",
+        );
+        assert(
+          samplePrice.querySelector(".price-display-unit")?.textContent === "تومان",
+          "برچسب تومان در قالب مشترک وجود ندارد.",
+        );
+
+        createProductAdmin({
+          id: 987654,
+          title: "محصول آزمایشی",
+          price: 250000,
+          description: "محصول مخصوص تست حذف",
+        });
+
+        const cardPrice = document.querySelector(".product-price");
+        assert(
+          cardPrice?.querySelector(".price-display-unit")?.textContent === "تومان",
+          "قیمت کارت محصول صفحه اصلی به قالب یکپارچه متصل نشده است.",
+        );
+
+        const deleteButton = document.querySelector(".delete-btn");
+        assert(deleteButton, "دکمه حذف روی کارت محصول ساخته نشد.");
+
+        deleteButton.click();
+        assert(dialog.open, "با کلیک روی حذف کارت، مودال باز نشد.");
+        assert(
+          document.getElementById("productDeleteModalName").textContent === "محصول آزمایشی",
+          "نام محصول در مودال نمایش داده نشد.",
+        );
+
+        document.getElementById("productDeleteModalCancel").click();
+        assert(!dialog.open, "دکمه انصراف مودال را نبست.");
+        assert(deleteCalls === 0, "با انصراف، درخواست حذف ارسال شد.");
+
+        deleteButton.click();
+        failNextDelete = true;
+        document.getElementById("productDeleteModalConfirm").click();
+        await waitFor(
+          () => document.getElementById("productDeleteModalError").textContent.includes("خطای آزمایشی حذف"),
+          "پیام خطای حذف ناموفق داخل مودال نمایش داده نشد.",
+        );
+        assert(dialog.open, "پس از شکست درخواست، مودال بسته شد.");
+        assert(deleteCalls === 1, "تعداد درخواست ناموفق حذف صحیح نیست.");
+
+        document.getElementById("productDeleteModalConfirm").click();
+        await waitFor(
+          () => deleteCalls === 2 && !dialog.open,
+          "پس از تأیید موفق، درخواست حذف اجرا نشد یا مودال بسته نشد.",
+        );
+
+        document.body.dataset.testResult = "passed";
+        output.textContent = "همه آزمون‌های مودال حذف محصول موفق شدند.";
+      } catch (error) {
+        document.body.dataset.testResult = "failed";
+        output.textContent = error.stack || error.message;
+      }
+    </script>
+  </body>
+</html>

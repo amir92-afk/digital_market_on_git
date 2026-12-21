@@ -6,10 +6,10 @@
     <link rel="stylesheet" href="./style/style.css" />
   </head>
   <body>
-    <header>
+    <header class="site-header">
       <div class="container">
         <a href="index.html" class="logo">دیجی‌فایل</a>
-        <div class="header-buttons"></div>
+        <nav class="header-buttons" data-site-header aria-label="ناوبری اصلی"></nav>
       </div>
     </header>
 
@@ -78,7 +78,7 @@
             <div class="review-comment">
               قالب بسیار حرفه‌ای و پشتیبانی عالی. پیشنهاد می‌کنم.
             </div>
-            <select id="category">
+            <select id="reviewCategorySelect">
               <option>انتخاب کنید</option>
               <option value="inactive">inactive</option>
               <option value="active">active</option>
@@ -146,6 +146,7 @@
       </div>
     </div>
 
-    <script src="./js/product.js"></script>
+    <script type="module" src="./js/product.js"></script>
+      <script type="module" src="./js/site-header.js"></script>
   </body>
 </html>

@@ -2,8 +2,6 @@ const { DataTypes } = require("sequelize");
 const sequelize = require("../config/db");
 const User = require('./Users.Model');
 const Product = require('./Product.Model');
-
-// const { User, Product } = require("../Models");
 const Order = sequelize.define(
   "Order",
   {
@@ -21,6 +19,10 @@ const Order = sequelize.define(
       defaultValue: "pending",
     },
     payment_ref: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+    },
+    transaction_ref: {
       type: DataTypes.STRING(100),
       allowNull: true,
     },
@@ -47,8 +49,5 @@ const Order = sequelize.define(
     underscored: true,
   },
 );
-
-// ارتباطات
-
 
 module.exports = Order;

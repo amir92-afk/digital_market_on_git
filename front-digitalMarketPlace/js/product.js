@@ -1,6 +1,16 @@
 import { authFetch } from "./authFetch.js";
+import { renderPrice, formatPriceInput, toPriceDigits } from "./price-format.js";
 //inside newProduct.html
 const productForm = document.getElementById("productForm");
+const priceInput = document.getElementById("price");
+
+if (priceInput) {
+  priceInput.addEventListener("input", () => {
+    formatPriceInput(priceInput);
+    priceInput.setCustomValidity("");
+  });
+}
+
 if (productForm) {
   productForm.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -9,7 +19,14 @@ if (productForm) {
   function newProduct() {
     const user = JSON.parse(localStorage.getItem("user"));
     const title = document.getElementById("title").value;
-    const price = document.getElementById("price").value;
+    const price = toPriceDigits(priceInput.value);
+    const numericPrice = Number(price);
+
+    if (!price || !Number.isSafeInteger(numericPrice) || numericPrice <= 0) {
+      priceInput.setCustomValidity("قیمت را به‌صورت یک عدد صحیح بزرگ‌تر از صفر وارد کنید.");
+      priceInput.reportValidity();
+      return;
+    }
     const category = document.getElementById("category").value;
     const description = document.getElementById("description").value;
     const sellerid = user.id;
@@ -46,7 +63,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const detailbtn = document.getElementById("detailbtn");
   const similarbtn = document.getElementById("similarbtn");
   const addToCartBtn = document.getElementById("addToCartBtn");
-  // const buyNowBtn = document.getElementById("buyNowBtn");
+  if (!reviewbtn || !detailbtn || !similarbtn || !addToCartBtn) return;
   detailbtn.addEventListener("click", () => {
     detailbtn.classList.add("active");
     reviewbtn.classList.remove("active");
@@ -126,8 +143,11 @@ function productDetail() {
         document.getElementById("category").textContent = data.category;
         document.getElementById("downloadCount").textContent =
           data.download_count;
-        document.getElementById("productPrice").textContent =
-          data.price + " تومان ";
+        renderPrice(
+          document.getElementById("productPrice"),
+          data.price,
+          "price-display--card"
+        );
         document.getElementById("productDesc").textContent = data.description;
       });
   }
@@ -355,4 +375,5 @@ function fixorder(data) {
 
   // 4. ذخیره مجدد در localStorage
   localStorage.setItem("order", JSON.stringify(orders));
+  window.dispatchEvent(new Event("cartUpdated"));
 }

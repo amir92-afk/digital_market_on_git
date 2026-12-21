@@ -6,13 +6,10 @@
     <link rel="stylesheet" href="./style/style.css" />
   </head>
   <body>
-    <header>
+    <header class="site-header">
       <div class="container">
         <a href="index.html" class="logo">دیجی‌فایل</a>
-        <div class="header-buttons">
-          <span id="userNameDisplay" class="user-name"></span>
-          <button id="logoutBtn" class="btn-secondary">خروج</button>
-        </div>
+        <nav class="header-buttons" data-site-header aria-label="ناوبری اصلی"></nav>
       </div>
     </header>
 
@@ -38,7 +35,18 @@
 
         <div class="form-group">
           <label>قیمت (تومان)</label>
-          <input type="number" id="price" required />
+          <div class="price-input-wrap">
+            <input
+              type="text"
+              id="price"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="مثلاً ۲۵۰٬۰۰۰"
+              aria-describedby="priceUnit"
+              required
+            />
+            <span id="priceUnit" class="price-input-unit">تومان</span>
+          </div>
         </div>
 
         <div class="form-group">
@@ -48,7 +56,7 @@
 
         <div class="form-group">
           <label>فایل محصول (zip, pdf, ...)</label>
-          <input type="file" id="file" accept="" required /><!--accept=".zip,.pdf,.rar,.mp4"  -->
+          <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,.zip,.rar,.mp4" required />
         </div>
 
         <button type="submit" class="btn-primary submit-btn">
@@ -58,7 +66,8 @@
 
       <div id="message" class="message hidden"></div>
     </div>
-    <script src="./js/product.js"></script>
+    <script type="module" src="./js/product.js"></script>
 
+      <script type="module" src="./js/site-header.js"></script>
   </body>
 </html>

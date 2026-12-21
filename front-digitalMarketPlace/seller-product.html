@@ -8,13 +8,10 @@
     <link rel="stylesheet" href="./style/style.css" />
   </head>
   <body>
-    <header>
+    <header class="site-header">
       <div class="container">
         <a href="index.html" class="logo">دیجی‌فایل</a>
-        <div class="header-buttons">
-          <span class="user-name">فروشنده نمونه</span>
-          <button class="btn-secondary">خروج</button>
-        </div>
+        <nav class="header-buttons" data-site-header aria-label="ناوبری اصلی"></nav>
       </div>
     </header>
 
@@ -50,7 +47,10 @@
           <div class="product-cardd">
             <div class="product-infoo">
               <h3 class="product-titlee">کتاب آموزش جاوااسکریپت</h3>
-              <div class="product-pricee">85,000 تومان</div>
+              <div class="product-pricee price-display price-display--card" aria-label="۸۵٬۰۰۰ تومان">
+                <span class="price-display-value">۸۵٬۰۰۰</span>
+                <span class="price-display-unit">تومان</span>
+              </div>
               <div class="product-statuss status-active">فعال</div>
             </div>
             <div class="product-actionss">
@@ -69,7 +69,13 @@
             <div class="sale-infoo">
               <strong>کتاب آموزش جاوااسکریپت</strong>
               <span>تاریخ: ۱۴۰۲/۰۱/۲۰</span>
-              <span>مبلغ: 85,000 تومان</span>
+              <div class="seller-sale-price">
+                <span>مبلغ:</span>
+                <span class="price-display price-display--compact" aria-label="۸۵٬۰۰۰ تومان">
+                  <span class="price-display-value">۸۵٬۰۰۰</span>
+                  <span class="price-display-unit">تومان</span>
+                </span>
+              </div>
               <span>خریدار: مریم حسینی</span>
             </div>
             <div class="sale-statuss">پرداخت شده</div>
@@ -90,11 +96,11 @@
         </div>
       </div>
       <!-- مودال حذف محصول -->
-      <div id="deleteModal" class="modal-overlay hidden">
+      <dialog id="deleteModal" class="product-delete-dialog" aria-labelledby="deleteModalTitle">
         <div class="modal-container">
           <div class="modal-header">
-            <h3>🗑️ حذف محصول</h3>
-            <button class="modal-close" id="closeModalBtn">&times;</button>
+            <h3 id="deleteModalTitle">🗑️ حذف محصول</h3>
+            <button type="button" class="modal-close" id="closeModalBtn" aria-label="بستن">&times;</button>
           </div>
           <div class="modal-body">
             <p>
@@ -102,16 +108,18 @@
               هستید؟
             </p>
             <p class="warning-text">این عمل غیرقابل بازگشت است.</p>
+            <p id="deleteModalError" class="delete-modal-error" role="alert"></p>
           </div>
           <div class="modal-footer">
-            <button id="confirmDeleteBtn" class="delete-confirm-btn">
+            <button type="button" id="confirmDeleteBtn" class="delete-confirm-btn">
               بله، حذف شود
             </button>
-            <button id="cancelDeleteBtn" class="delete-cancel-btn">لغو</button>
+            <button type="button" id="cancelDeleteBtn" class="delete-cancel-btn">انصراف</button>
           </div>
         </div>
-      </div>
+      </dialog>
     </div>
     <script type="module" src="./js/seller-product.js"></script>
+      <script type="module" src="./js/site-header.js"></script>
   </body>
 </html>
