@@ -32,6 +32,7 @@
     <p id="testOutput" role="status">در حال اجرای تست...</p>
     <script type="module">
       import { createProductAdmin } from "../js/cart.js";
+      import { formatPrice, renderPrice } from "../js/price-format.js";
 
       const output = document.getElementById("testOutput");
       const dialog = document.getElementById("productDeleteModal");
@@ -79,12 +80,34 @@
       }
 
       try {
+        assert(
+          formatPrice("250000.00") === "۲۵۰٬۰۰۰ تومان",
+          "قیمت اعشاری دیتابیس به قالب فارسی سه‌رقمی تبدیل نشد.",
+        );
+
+        const samplePrice = document.createElement("span");
+        renderPrice(samplePrice, "250000.00", "price-display--card");
+        assert(
+          samplePrice.querySelector(".price-display-value")?.textContent === "۲۵۰٬۰۰۰",
+          "عدد قیمت در قالب مشترک درست نمایش داده نشد.",
+        );
+        assert(
+          samplePrice.querySelector(".price-display-unit")?.textContent === "تومان",
+          "برچسب تومان در قالب مشترک وجود ندارد.",
+        );
+
         createProductAdmin({
           id: 987654,
           title: "محصول آزمایشی",
           price: 250000,
           description: "محصول مخصوص تست حذف",
         });
+
+        const cardPrice = document.querySelector(".product-price");
+        assert(
+          cardPrice?.querySelector(".price-display-unit")?.textContent === "تومان",
+          "قیمت کارت محصول صفحه اصلی به قالب یکپارچه متصل نشده است.",
+        );
 
         const deleteButton = document.querySelector(".delete-btn");
         assert(deleteButton, "دکمه حذف روی کارت محصول ساخته نشد.");
