@@ -53,6 +53,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+function createPriceDisplay(price) {
+  const container = document.createElement("div");
+  const value = document.createElement("span");
+  const unit = document.createElement("span");
+  const formattedPrice = formatPrice(price);
+
+  container.classList.add("pending-product-price");
+  value.classList.add("pending-product-price-value");
+  unit.classList.add("pending-product-price-unit");
+  value.textContent = formattedPrice.replace(/\\s*تومان\\s*$/u, "");
+  unit.textContent = "تومان";
+  container.append(value, unit);
+
+  return container;
+}
+
 function createProductAdmin(products) {
   // <div class="product-card10">
   //   <h3>کتاب جاوااسکریپت</h3>
@@ -71,9 +87,7 @@ function createProductAdmin(products) {
     const div = document.createElement("div");
     const h3 = document.createElement("h3");
     const span = document.createElement("span");
-    const priceContainer = document.createElement("div");
-    const priceValue = document.createElement("span");
-    const priceUnit = document.createElement("span");
+    const priceContainer = createPriceDisplay(product.price);
     const select = document.createElement("select");
     const option1 = document.createElement("option");
     const option2 = document.createElement("option");
@@ -91,15 +105,7 @@ function createProductAdmin(products) {
     //Add value
     h3.textContent = product.title;
     span.textContent = product.seller.email;
-    priceContainer.classList.add("pending-product-price");
-    priceValue.classList.add("pending-product-price-value");
-    priceUnit.classList.add("pending-product-price-unit");
-    const formattedPrice = formatPrice(product.price);
-    priceValue.textContent = formattedPrice.endsWith(" تومان")
-      ? formattedPrice.slice(0, -" تومان".length)
-      : formattedPrice;
-    priceUnit.textContent = "تومان";
-    priceContainer.append(priceValue, priceUnit);
+
     option1.textContent = "انتخاب کنید";
     option2.textContent = "inactive";
     option3.textContent = "active";
@@ -181,7 +187,7 @@ function createAllProducts(products) {
   products.forEach((product) => {
     const div_product_card = document.createElement("div");
     const div_product_title = document.createElement("div");
-    const div_product_price = document.createElement("div");
+    const div_product_price = createPriceDisplay(product.price);
     const product_status = document.createElement("div");
     const div_product_seller = document.createElement("div");
     const div_product_actions = document.createElement("div");
@@ -195,7 +201,7 @@ function createAllProducts(products) {
     //Add class
     div_product_card.classList.add("product-card");
     div_product_title.classList.add("product-title");
-    div_product_price.classList.add("product-price");
+
     product_status.classList.add("product-status");
     if (product.status === "pending") {
       product_status.classList.add("status-pending");
@@ -210,7 +216,7 @@ function createAllProducts(products) {
     div_product_card.style.marginBottom = "10px";
     //Add value
     div_product_title.textContent = product.title;
-    div_product_price.textContent = product.price;
+
     product_status.textContent = product.status;
     div_product_seller.textContent = product.seller.email;
     btn_edit.textContent = "ویرایش";
