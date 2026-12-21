@@ -94,7 +94,10 @@ function createProductAdmin(products) {
     priceContainer.classList.add("pending-product-price");
     priceValue.classList.add("pending-product-price-value");
     priceUnit.classList.add("pending-product-price-unit");
-    priceValue.textContent = formatPrice(product.price).replace(/\\s*تومان\\s*$/u, "");
+    const formattedPrice = formatPrice(product.price);
+    priceValue.textContent = formattedPrice.endsWith(" تومان")
+      ? formattedPrice.slice(0, -" تومان".length)
+      : formattedPrice;
     priceUnit.textContent = "تومان";
     priceContainer.append(priceValue, priceUnit);
     option1.textContent = "انتخاب کنید";
