@@ -141,43 +141,25 @@ function main() {
   if (currentUser && localStorage.getItem("token")) {
     authFetch("http://127.0.0.1:8080/product/products", { method: "GET" })
       .then((res) => {
+        if (!res.ok) throw new Error("دریافت محصولات ناموفق بود");
         return res.json();
       })
       .then((data) => {
-        if (currentUser !== null) {
-          checkRoleforCreateproduct(currentUser);
-          document.getElementById("loginBtn").classList.add("hidden");
-          document.getElementById("registerBtn").classList.add("hidden");
-          document.getElementById("logoutBtnnnn").classList.remove("hidden");
-        } else {
-          document.getElementById("loginBtn").classList.remove("hidden");
-          document.getElementById("registerBtn").classList.remove("hidden");
-          document.getElementById("logoutBtnnnn").classList.add("hidden");
-        }
-        if (data) {
+        if (Array.isArray(data)) {
           data.forEach((element) => {
-            if (currentUser.role !== "admin") {
-              createProduct(element);
-            } else {
+            if (currentUser.role === "admin") {
               createProductAdmin(element);
-            }
-
-            if (currentUser) {
-              if (currentUser.quantity) {
-                document.getElementById("cartCount").textContent =
-                  currentUser.quantity;
-              } else {
-                document.getElementById("cartCount").textContent = 0;
-              }
+            } else {
+              createProduct(element);
             }
           });
         } else {
           checkLoading();
         }
+      })
+      .catch(() => {
+        checkLoading();
       });
-  } else {
-    document.getElementById("logoutBtnnnn").classList.add("hidden");
-    document.getElementById("cartCount").textContent = 0;
   }
 }
 function setFieldError(inputId, errorId, message) {
