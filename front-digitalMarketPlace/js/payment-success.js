@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch.js";
+import { renderPrice } from "./price-format.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
   const state = document.getElementById("paymentState");
@@ -25,7 +26,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     document.getElementById("transactionRef").textContent = String(data.transactionRef);
-    document.getElementById("paymentTotal").textContent = formatMoney(data.total);
+    renderPrice(document.getElementById("paymentTotal"), data.total, "price-display--total");
     document.getElementById("paymentDate").textContent = data.paidAt
       ? new Date(data.paidAt).toLocaleString("fa-IR")
       : "ثبت نشده";
@@ -39,7 +40,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const amount = document.createElement("strong");
       title.textContent = order.product?.title || "محصول";
       amount.className = "product-amount";
-      amount.textContent = formatMoney(order.amount);
+      renderPrice(amount, order.amount, "price-display--compact");
       item.append(title, amount);
       products.appendChild(item);
     });
@@ -80,12 +81,6 @@ function clearPurchasedCart() {
   } catch {
     return;
   }
-}
-
-function formatMoney(value) {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return "نامشخص";
-  return new Intl.NumberFormat("fa-IR").format(amount) + " تومان";
 }
 
 function startRedirectCountdown() {
