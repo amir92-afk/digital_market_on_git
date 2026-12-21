@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch.js";
+import { renderPrice, createPriceDisplay } from "./price-format.js";
 
 let pendingDeleteProductId = null;
 let sellerDeleteInProgress = false;
@@ -70,7 +71,7 @@ function createProductSeller(products) {
     }
 
     title.textContent = product.title;
-    productPrice.textContent = "تومان " + product.price;
+    renderPrice(productPrice, product.price, "price-display--card");
     editButton.textContent = "✏️ ویرایش";
     deleteButton.textContent = "🗑️ حذف";
     editButton.type = "button";
@@ -214,7 +215,7 @@ function createSellerSales(products) {
     const div_sale_status = document.createElement("div");
     const strong = document.createElement("strong");
     const span_date = document.createElement("span");
-    const span_price = document.createElement("span");
+    const span_price = document.createElement("div");
     const span_seller = document.createElement("span");
     //Add class
     div_sale_item.classList.add("sale-itemm");
@@ -223,7 +224,10 @@ function createSellerSales(products) {
     //Add value
     strong.textContent = product.product.title;
     span_date.textContent = "تاریخ: " + product.createdAt.split("-")[0];
-    span_price.textContent = product.product.price;
+    span_price.classList.add("seller-sale-price");
+    const price_label = document.createElement("span");
+    price_label.textContent = "مبلغ:";
+    span_price.append(price_label, createPriceDisplay(product.product.price, "price-display--compact"));
     span_seller.textContent = "خریدار:" + product.buyer.name;
     div_sale_status.textContent = product.status;
     //Add id
@@ -265,6 +269,6 @@ function getbalanceUser() {
     .then((res) => res.json())
     .then((balance) => {
       const balance_user = document.getElementById("balance-amountt");
-      balance_user.textContent =balance.split('.')[0]+"تومان";
+      renderPrice(balance_user, balance, "price-display--balance");
     });
 }
