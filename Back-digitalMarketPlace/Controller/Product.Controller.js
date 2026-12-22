@@ -46,7 +46,7 @@ async function getAllProducts(req, res, next) {
 async function getProductById(req, res, next) {
   try {
     const product = await Product.findOne({
-      where: { id: req.params.id, deletedAt: null },
+      where: { id: req.params.id, deletedAt: null, status: "active" },
       attributes: { exclude: ["file_path"] },
       include: [{ model: User, as: "seller", attributes: ["id", "name"] }],
     });
