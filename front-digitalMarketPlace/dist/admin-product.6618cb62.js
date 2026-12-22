@@ -715,6 +715,7 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 
 },{}],"3UO6K":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
+var _priceFormatJs = require("./price-format.js");
 let pendingDeleteProduct = null;
 let adminDeleteInProgress = false;
 document.addEventListener("DOMContentLoaded", ()=>{
@@ -780,7 +781,7 @@ function createProductAdmin(products) {
         const div = document.createElement("div");
         const h3 = document.createElement("h3");
         const span = document.createElement("span");
-        const p = document.createElement("p");
+        const priceContainer = (0, _priceFormatJs.createPriceDisplay)(product.price, "price-display--card");
         const select = document.createElement("select");
         const option1 = document.createElement("option");
         const option2 = document.createElement("option");
@@ -798,7 +799,6 @@ function createProductAdmin(products) {
         //Add value
         h3.textContent = product.title;
         span.textContent = product.seller.email;
-        p.textContent = product.price;
         option1.textContent = "\u0627\u0646\u062A\u062E\u0627\u0628 \u06A9\u0646\u06CC\u062F";
         option2.textContent = "inactive";
         option3.textContent = "active";
@@ -841,7 +841,7 @@ function createProductAdmin(products) {
         //Append Child
         div.appendChild(h3);
         div.appendChild(span);
-        div.appendChild(p);
+        div.appendChild(priceContainer);
         select.appendChild(option1);
         select.appendChild(option2);
         select.appendChild(option3);
@@ -878,7 +878,7 @@ function createAllProducts(products) {
     products.forEach((product)=>{
         const div_product_card = document.createElement("div");
         const div_product_title = document.createElement("div");
-        const div_product_price = document.createElement("div");
+        const div_product_price = (0, _priceFormatJs.createPriceDisplay)(product.price, "price-display--card product-price");
         const product_status = document.createElement("div");
         const div_product_seller = document.createElement("div");
         const div_product_actions = document.createElement("div");
@@ -892,7 +892,6 @@ function createAllProducts(products) {
         //Add class
         div_product_card.classList.add("product-card");
         div_product_title.classList.add("product-title");
-        div_product_price.classList.add("product-price");
         product_status.classList.add("product-status");
         if (product.status === "pending") product_status.classList.add("status-pending");
         else if (product.status === "active") product_status.classList.add("status-active");
@@ -903,7 +902,6 @@ function createAllProducts(products) {
         div_product_card.style.marginBottom = "10px";
         //Add value
         div_product_title.textContent = product.title;
-        div_product_price.textContent = product.price;
         product_status.textContent = product.status;
         div_product_seller.textContent = product.seller.email;
         btn_edit.textContent = "\u0648\u06CC\u0631\u0627\u06CC\u0634";
@@ -1119,7 +1117,7 @@ function getAllUsers() {
     });
 }
 function deleteUser(user) {
-    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/user/edit-role", {
+    (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/user/delete-user", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -1171,7 +1169,7 @@ function inactive(prodId) {
     });
 }
 
-},{"./authFetch.js":"4DFrK"}],"4DFrK":[function(require,module,exports,__globalThis) {
+},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "authFetch", ()=>authFetch);
@@ -1303,6 +1301,69 @@ exports.export = function(dest, destName, get) {
     });
 };
 
-},{}]},["4IJoV","3UO6K"], "3UO6K", "parcelRequire94c2", {})
+},{}],"2vwQY":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);
+parcelHelpers.export(exports, "formatPrice", ()=>formatPrice);
+parcelHelpers.export(exports, "formatPriceInput", ()=>formatPriceInput);
+parcelHelpers.export(exports, "renderPrice", ()=>renderPrice);
+parcelHelpers.export(exports, "createPriceDisplay", ()=>createPriceDisplay);
+function normalizeNumericValue(value) {
+    return String(value ?? "").replace(/[۰-۹]/g, (digit)=>String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(digit))).replace(/[٠-٩]/g, (digit)=>String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(digit))).replace(/[٬,]/g, "").trim();
+}
+function toPriceDigits(value) {
+    return normalizeNumericValue(value).replace(/\D/g, "");
+}
+function formatPrice(value) {
+    const normalized = normalizeNumericValue(value);
+    const amount = Number(normalized);
+    if (!normalized || !Number.isFinite(amount)) return "\u0646\u0627\u0645\u0634\u062E\u0635";
+    return new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(amount) + " \u062A\u0648\u0645\u0627\u0646";
+}
+function formatPriceInput(input) {
+    if (!input) return;
+    const oldValue = input.value;
+    const oldCursor = input.selectionStart ?? oldValue.length;
+    const digitsBeforeCursor = toPriceDigits(oldValue.slice(0, oldCursor)).length;
+    const digits = toPriceDigits(oldValue);
+    const formatted = digits ? new Intl.NumberFormat("fa-IR", {
+        maximumFractionDigits: 0
+    }).format(Number(digits)) : "";
+    input.value = formatted;
+    let nextCursor = 0;
+    let countedDigits = 0;
+    while(nextCursor < formatted.length && countedDigits < digitsBeforeCursor){
+        if (/[۰-۹0-9]/.test(formatted[nextCursor])) countedDigits += 1;
+        nextCursor += 1;
+    }
+    input.setSelectionRange(nextCursor, nextCursor);
+}
+function renderPrice(container, value, extraClassNames = "") {
+    if (!container) return null;
+    container.classList.add("price-display");
+    String(extraClassNames).split(/\s+/).filter(Boolean).forEach((className)=>container.classList.add(className));
+    const formatted = formatPrice(value);
+    const hasUnit = formatted.endsWith(" \u062A\u0648\u0645\u0627\u0646");
+    const numberText = hasUnit ? formatted.slice(0, -6) : formatted;
+    const valueElement = document.createElement("span");
+    const unitElement = document.createElement("span");
+    valueElement.className = "price-display-value";
+    valueElement.textContent = numberText;
+    unitElement.className = "price-display-unit";
+    unitElement.textContent = hasUnit ? "\u062A\u0648\u0645\u0627\u0646" : "";
+    unitElement.hidden = !hasUnit;
+    container.replaceChildren(valueElement, unitElement);
+    container.setAttribute("aria-label", formatted);
+    return container;
+}
+function createPriceDisplay(value, extraClassNames = "") {
+    const container = document.createElement("span");
+    return renderPrice(container, value, extraClassNames);
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}]},["4IJoV","3UO6K"], "3UO6K", "parcelRequire94c2", {})
 
 //# sourceMappingURL=admin-product.6618cb62.js.map
