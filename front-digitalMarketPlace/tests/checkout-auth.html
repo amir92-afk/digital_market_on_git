@@ -133,7 +133,6 @@
             return;
           }
 
-          await waitFor(() => document.getElementById("finalPayBtn").onclick !== undefined || document.getElementById("finalPayBtn"), "صفحه تسویه بارگذاری نشد.");
           document.getElementById("finalPayBtn").click();
           const modal = document.getElementById("loginModal");
           assert(!modal.classList.contains("hidden"), "کاربر مهمان به مودال ورود هدایت نشد.");
