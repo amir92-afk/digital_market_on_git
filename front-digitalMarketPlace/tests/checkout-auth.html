@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Checkout authentication integration test</title>
+  </head>
+  <body>
+    <header>
+      <nav data-site-header aria-label="ناوبری اصلی"></nav>
+    </header>
+
+    <main>
+      <div id="cartItemsList"></div>
+      <span id="totalAmount"></span>
+      <span id="payableAmount"></span>
+      <button id="finalPayBtn" type="button">پرداخت نهایی</button>
+      <p id="checkoutMessage" role="status"></p>
+    </main>
+
+    <div id="loginModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="checkoutAuthTitle" aria-hidden="true">
+      <div class="modal-content checkout-auth-modal">
+        <section id="checkoutLoginPanel">
+          <h2 id="checkoutAuthTitle">برای ادامه خرید وارد حساب شوید</h2>
+          <p id="loginNotice" class="checkout-auth-notice" role="status" aria-live="polite"></p>
+          <form id="checkoutLoginForm">
+            <label for="loginEmail">ایمیل</label>
+            <input id="loginEmail" name="email" type="email" autocomplete="username" required />
+            <label for="loginPass">رمز عبور</label>
+            <input id="loginPass" name="password" type="password" autocomplete="current-password" required />
+            <p id="loginError" class="checkout-auth-error" role="alert" hidden></p>
+            <button id="doLogin" type="submit">ورود به حساب</button>
+          </form>
+          <button id="closeLogin" type="button">انصراف</button>
+          <p class="checkout-auth-switch">هنوز ثبت‌نام نکرده‌اید؟ <button id="showRegisterLink" type="button" class="auth-text-link">ابتدا ثبت‌نام کنید</button></p>
+        </section>
+
+        <section id="checkoutRegisterPanel" class="hidden">
+          <h2>ایجاد حساب کاربری</h2>
+          <p class="checkout-auth-caption">پس از ثبت‌نام، با حساب خود وارد شوید تا به پرداخت برگردید.</p>
+          <form id="checkoutRegisterForm">
+            <label for="registerName">نام و نام خانوادگی</label>
+            <input id="registerName" name="name" type="text" minlength="2" maxlength="100" required />
+            <label for="registerEmail">ایمیل</label>
+            <input id="registerEmail" name="email" type="email" required />
+            <label for="registerPassword">رمز عبور</label>
+            <input id="registerPassword" name="password" type="password" minlength="8" maxlength="128" required />
+            <p id="registerError" class="checkout-auth-error" role="alert" hidden></p>
+            <button id="doRegister" type="submit">ثبت‌نام</button>
+          </form>
+          <p class="checkout-auth-switch">قبلاً حساب ساخته‌اید؟ <button id="showLoginLink" type="button" class="auth-text-link">وارد شوید</button></p>
+          <button id="closeRegister" type="button">انصراف</button>
+        </section>
+      </div>
+    </div>
+
+    <p id="testOutput" role="status">در حال اجرای آزمون...</p>
+
+    <script>
+      if (window.location.hash !== "#gateway") {
+        localStorage.clear();
+        localStorage.setItem("order", JSON.stringify([
+          { id: 501, title: "فایل آزمایشی", price: 25000, quantity: 2 }
+        ]));
+        sessionStorage.removeItem("checkoutAuthPaymentStarted");
+        sessionStorage.removeItem("checkoutAuthPaymentRequests");
+      }
+
+      window.fetch = async (input, init = {}) => {
+        const url = typeof input === "string" ? input : input.url;
+        const method = String(init.method || "GET").toUpperCase();
+        const body = init.body ? JSON.parse(init.body) : {};
+
+        if (url.endsWith("/auth/signup") && method === "POST") {
+          sessionStorage.setItem("checkoutAuthSignupEmail", body.email);
+          return new Response(JSON.stringify({
+            message: "ok",
+            user: { id: 42, name: body.name, email: body.email, role: "user" }
+          }), { status: 201, headers: { "Content-Type": "application/json" } });
+        }
+
+        if (url.endsWith("/auth/login") && method === "POST") {
+          if (body.email !== sessionStorage.getItem("checkoutAuthSignupEmail")) {
+            return new Response(JSON.stringify({ message: "NOK" }), {
+              status: 401,
+              headers: { "Content-Type": "application/json" }
+            });
+          }
+          return new Response(JSON.stringify({
+            message: "ok",
+            user: { id: 42, name: "کاربر آزمایشی", email: body.email, role: "user" },
+            token: "checkout-test-token"
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+
+        if (url.endsWith("/product/payment") && method === "POST") {
+          sessionStorage.setItem("checkoutAuthPaymentStarted", "1");
+          const count = Number(sessionStorage.getItem("checkoutAuthPaymentRequests") || "0") + 1;
+          sessionStorage.setItem("checkoutAuthPaymentRequests", String(count));
+          return new Response(JSON.stringify({
+            message: "ok",
+            url: window.location.origin + window.location.pathname + "#gateway"
+          }), { status: 200, headers: { "Content-Type": "application/json" } });
+        }
+
+        throw new Error("Unexpected request in checkout auth test: " + method + " " + url);
+      };
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+
+      async function waitFor(condition, message) {
+        const deadline = Date.now() + 4000;
+        while (Date.now() < deadline) {
+          if (condition()) return;
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        throw new Error(message);
+      }
+
+      window.addEventListener("load", async () => {
+        const output = document.getElementById("testOutput");
+        try {
+          if (window.location.hash === "#gateway") {
+            assert(sessionStorage.getItem("checkoutAuthPaymentStarted") === "1", "درخواست پرداخت بعد از ورود ارسال نشد.");
+            assert(sessionStorage.getItem("checkoutAuthPaymentRequests") === "1", "درخواست پرداخت دقیقاً یک بار ارسال نشد.");
+            assert(Boolean(localStorage.getItem("token")) && Boolean(localStorage.getItem("user")), "نشست کاربر پس از ورود حفظ نشد.");
+            const orders = JSON.parse(localStorage.getItem("order") || "[]");
+            assert(orders.length === 1 && orders[0].quantity === 2, "سبد خرید در جریان ثبت‌نام و ورود حفظ نشد.");
+            document.body.dataset.testResult = "passed";
+            output.textContent = "آزمون ثبت‌نام، ورود و بازگشت به پرداخت موفق شد.";
+            return;
+          }
+
+          document.getElementById("finalPayBtn").click();
+          const modal = document.getElementById("loginModal");
+          assert(!modal.classList.contains("hidden"), "کاربر مهمان به مودال ورود هدایت نشد.");
+          assert(sessionStorage.getItem("checkoutAuthPaymentRequests") === null, "قبل از ورود درخواست پرداخت ارسال شد.");
+
+          document.getElementById("showRegisterLink").click();
+          assert(!document.getElementById("checkoutRegisterPanel").classList.contains("hidden"), "لینک ثبت‌نام فرم ثبت‌نام را باز نکرد.");
+
+          document.getElementById("registerName").value = "کاربر آزمایشی";
+          document.getElementById("registerEmail").value = "checkout-test@example.com";
+          document.getElementById("registerPassword").value = "password123";
+          document.getElementById("checkoutRegisterForm").requestSubmit();
+
+          await waitFor(
+            () => document.getElementById("checkoutRegisterPanel").classList.contains("hidden") &&
+              document.getElementById("loginNotice").textContent.includes("ثبت‌نام با موفقیت"),
+            "بعد از ثبت‌نام موفق، فرم ورود نمایش داده نشد."
+          );
+          assert(document.getElementById("loginEmail").value === "checkout-test@example.com", "ایمیل ثبت‌نام به فرم ورود منتقل نشد.");
+
+          document.getElementById("loginPass").value = "password123";
+          document.getElementById("checkoutLoginForm").requestSubmit();
+
+          await waitFor(
+            () => modal.classList.contains("hidden") && Boolean(localStorage.getItem("token")),
+            "بعد از ورود موفق مودال بسته نشد یا نشست ذخیره نشد."
+          );
+          assert(document.querySelector("[data-site-header]").textContent.includes("کاربر آزمایشی"), "هدر بعد از ورود به‌روزرسانی نشد.");
+          const ordersAfterLogin = JSON.parse(localStorage.getItem("order") || "[]");
+          assert(ordersAfterLogin.length === 1 && ordersAfterLogin[0].quantity === 2, "سبد خرید پس از ورود حفظ نشد.");
+
+          document.getElementById("finalPayBtn").click();
+          await waitFor(() => window.location.hash === "#gateway", "بعد از ورود، کلیک روی پرداخت نهایی به درگاه منتقل نشد.");
+          assert(sessionStorage.getItem("checkoutAuthPaymentRequests") === "1", "پرداخت بعد از ورود به‌درستی اجرا نشد.");
+
+          document.body.dataset.testResult = "passed";
+          output.textContent = "آزمون ثبت‌نام، ورود و بازگشت به پرداخت موفق شد.";
+        } catch (error) {
+          document.body.dataset.testResult = "failed";
+          output.textContent = error.stack || error.message;
+        }
+      }, { once: true });
+    </script>
+
+    <script type="module" src="../js/checkout.js"></script>
+    <script type="module" src="../js/site-header.js"></script>
+  </body>
+</html>

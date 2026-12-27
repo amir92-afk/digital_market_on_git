@@ -34,7 +34,7 @@ function logoutAndReturnHome() {
   window.location.replace("index.html");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function renderSiteHeader() {
   const actions = document.querySelector("[data-site-header]");
   const user = readStoredUser();
   const isLoggedIn = Boolean(user && localStorage.getItem("token"));
@@ -50,14 +50,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const cartCount = document.createElement("span");
     cartCount.className = "header-cart-count";
-    const refreshCartCount = () => {
-      cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
-    };
-    refreshCartCount();
+    cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
     cartLink.appendChild(cartCount);
     actions.appendChild(cartLink);
-    window.addEventListener("cartUpdated", refreshCartCount);
-    window.addEventListener("storage", refreshCartCount);
 
     if (isLoggedIn) {
       actions.appendChild(createHeaderLink("داشبورد", "dashboard.html", "primary"));
@@ -90,4 +85,16 @@ document.addEventListener("DOMContentLoaded", () => {
   if (dashboardLogout) {
     dashboardLogout.addEventListener("click", logoutAndReturnHome);
   }
-});
+}
+
+function refreshHeaderCartCount() {
+  const count = document.querySelector("[data-site-header] .header-cart-count");
+  if (count) {
+    count.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
+  }
+}
+
+document.addEventListener("DOMContentLoaded", renderSiteHeader);
+window.addEventListener("authStateChanged", renderSiteHeader);
+window.addEventListener("cartUpdated", refreshHeaderCartCount);
+window.addEventListener("storage", refreshHeaderCartCount);
