@@ -716,63 +716,314 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 },{}],"hFcl5":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
 var _priceFormatJs = require("./price-format.js");
+let paymentInProgress = false;
 document.addEventListener("DOMContentLoaded", ()=>{
-    main();
-    // totalPrice();
-    document.getElementById("finalPayBtn").addEventListener("click", ()=>{
-        const orders = JSON.parse(localStorage.getItem("order")) || [];
-        const total = calculateTotal(orders);
-        localStorage.setItem("total", JSON.stringify(total));
-        (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/payment", {
+    renderCheckout();
+    setupAuthenticationModal();
+    document.getElementById("finalPayBtn").addEventListener("click", handleFinalPayment);
+});
+function readStoredOrders() {
+    try {
+        const orders = JSON.parse(localStorage.getItem("order") || "[]");
+        return Array.isArray(orders) ? orders : [];
+    } catch  {
+        return [];
+    }
+}
+function readStoredUser() {
+    try {
+        const user = JSON.parse(localStorage.getItem("user") || "null");
+        return user && typeof user === "object" && !Array.isArray(user) ? user : null;
+    } catch  {
+        return null;
+    }
+}
+function readStoredToken() {
+    const storedToken = localStorage.getItem("token");
+    if (!storedToken) return "";
+    try {
+        const parsedToken = JSON.parse(storedToken);
+        return typeof parsedToken === "string" ? parsedToken : "";
+    } catch  {
+        return storedToken;
+    }
+}
+function hasAuthenticatedSession() {
+    const user = readStoredUser();
+    const token = readStoredToken();
+    return Boolean(user && user.id && token);
+}
+function renderCheckout() {
+    const orders = readStoredOrders();
+    const payableAmount = document.getElementById("payableAmount");
+    const totalAmount = document.getElementById("totalAmount");
+    const cartItemsList = document.getElementById("cartItemsList");
+    const payButton = document.getElementById("finalPayBtn");
+    cartItemsList.replaceChildren();
+    if (orders.length === 0) {
+        (0, _priceFormatJs.renderPrice)(payableAmount, 0, "price-display--total");
+        (0, _priceFormatJs.renderPrice)(totalAmount, 0, "price-display--total");
+        payButton.disabled = true;
+        showCheckoutMessage("\u0633\u0628\u062F \u062E\u0631\u06CC\u062F \u0634\u0645\u0627 \u062E\u0627\u0644\u06CC \u0627\u0633\u062A. \u0627\u0628\u062A\u062F\u0627 \u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0647 \u0633\u0628\u062F \u062E\u0631\u06CC\u062F \u0627\u0636\u0627\u0641\u0647 \u06A9\u0646\u06CC\u062F.", "error");
+        return;
+    }
+    orders.forEach((item)=>{
+        const row = document.createElement("div");
+        const title = document.createElement("span");
+        const details = document.createElement("span");
+        const unitPrice = (0, _priceFormatJs.createPriceDisplay)(item.price, "price-display--compact");
+        const quantity = Math.max(1, Number(item.quantity) || 1);
+        row.classList.add("checkout-item-row");
+        title.classList.add("item-name");
+        details.classList.add("checkout-item-details");
+        title.textContent = item.title || "\u0645\u062D\u0635\u0648\u0644";
+        details.textContent = `${new Intl.NumberFormat("fa-IR").format(quantity)} \u{639}\u{62F}\u{62F}`;
+        row.append(title, details, unitPrice);
+        cartItemsList.appendChild(row);
+    });
+    const total = calculateTotal(orders);
+    localStorage.setItem("total", JSON.stringify(total));
+    (0, _priceFormatJs.renderPrice)(payableAmount, total, "price-display--total");
+    (0, _priceFormatJs.renderPrice)(totalAmount, total, "price-display--total");
+    payButton.disabled = false;
+}
+function calculateTotal(orders) {
+    return orders.reduce((total, item)=>{
+        const price = Number(item.price);
+        const quantity = Math.max(1, Number(item.quantity) || 1);
+        if (!Number.isFinite(price) || !Number.isFinite(quantity)) return total;
+        return total + Math.round(price * quantity);
+    }, 0);
+}
+function showCheckoutMessage(message, type = "info") {
+    const messageElement = document.getElementById("checkoutMessage");
+    messageElement.textContent = message;
+    messageElement.className = `checkout-page-message checkout-page-message--${type}`;
+}
+function showAuthError(elementId, message) {
+    const element = document.getElementById(elementId);
+    element.textContent = message;
+    element.hidden = !message;
+}
+function showAuthNotice(message, type = "success") {
+    const notice = document.getElementById("loginNotice");
+    notice.textContent = message;
+    notice.className = `checkout-auth-notice checkout-auth-notice--${type}`;
+}
+function openAuthenticationModal(view = "login", notice = "") {
+    const modal = document.getElementById("loginModal");
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden", "false");
+    showAuthenticationView(view);
+    if (notice) showAuthNotice(notice, "info");
+    else showAuthNotice("", "success");
+    if (view === "login") document.getElementById("loginEmail").focus();
+    else document.getElementById("registerName").focus();
+}
+function closeAuthenticationModal() {
+    const modal = document.getElementById("loginModal");
+    modal.classList.add("hidden");
+    modal.setAttribute("aria-hidden", "true");
+    document.getElementById("finalPayBtn").focus();
+}
+function showAuthenticationView(view) {
+    const loginPanel = document.getElementById("checkoutLoginPanel");
+    const registerPanel = document.getElementById("checkoutRegisterPanel");
+    const isLogin = view === "login";
+    loginPanel.classList.toggle("hidden", !isLogin);
+    registerPanel.classList.toggle("hidden", isLogin);
+    showAuthError("loginError", "");
+    showAuthError("registerError", "");
+}
+function setFormBusy(button, busy, busyText, defaultText) {
+    button.disabled = busy;
+    button.textContent = busy ? busyText : defaultText;
+}
+function setupAuthenticationModal() {
+    const loginForm = document.getElementById("checkoutLoginForm");
+    const registerForm = document.getElementById("checkoutRegisterForm");
+    const modal = document.getElementById("loginModal");
+    document.getElementById("showRegisterLink").addEventListener("click", ()=>{
+        document.getElementById("registerName").value = "";
+        document.getElementById("registerEmail").value = document.getElementById("loginEmail").value.trim();
+        document.getElementById("registerPassword").value = "";
+        showAuthenticationView("register");
+        document.getElementById("registerName").focus();
+    });
+    document.getElementById("showLoginLink").addEventListener("click", ()=>{
+        document.getElementById("loginEmail").value = document.getElementById("registerEmail").value.trim();
+        showAuthenticationView("login");
+        showAuthNotice("\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0631\u062F\u06CC\u062F\u061F \u062D\u0627\u0644\u0627 \u0628\u0627 \u062D\u0633\u0627\u0628 \u062E\u0648\u062F \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F.", "info");
+        document.getElementById("loginPass").focus();
+    });
+    document.getElementById("closeLogin").addEventListener("click", closeAuthenticationModal);
+    document.getElementById("closeRegister").addEventListener("click", closeAuthenticationModal);
+    modal.addEventListener("click", (event)=>{
+        if (event.target === modal) closeAuthenticationModal();
+    });
+    document.addEventListener("keydown", (event)=>{
+        if (event.key === "Escape" && !modal.classList.contains("hidden")) closeAuthenticationModal();
+    });
+    loginForm.addEventListener("submit", async (event)=>{
+        event.preventDefault();
+        await submitLogin();
+    });
+    registerForm.addEventListener("submit", async (event)=>{
+        event.preventDefault();
+        await submitRegistration();
+    });
+}
+async function submitLogin() {
+    const emailInput = document.getElementById("loginEmail");
+    const passwordInput = document.getElementById("loginPass");
+    const button = document.getElementById("doLogin");
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    if (!emailInput.checkValidity()) {
+        emailInput.reportValidity();
+        return;
+    }
+    if (!password) {
+        showAuthError("loginError", "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F.");
+        passwordInput.focus();
+        return;
+    }
+    showAuthError("loginError", "");
+    setFormBusy(button, true, "\u062F\u0631 \u062D\u0627\u0644 \u0648\u0631\u0648\u062F...", "\u0648\u0631\u0648\u062F \u0628\u0647 \u062D\u0633\u0627\u0628");
+    try {
+        const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/login", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                orders: orders,
-                total: total
+                email,
+                password
             })
-        }).then(async (res)=>{
-            const data = await res.json();
-            if (!res.ok || !data.url) throw new Error(data.error || "\u0634\u0631\u0648\u0639 \u067E\u0631\u062F\u0627\u062E\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F");
-            window.location.href = data.url;
-        }).catch((error)=>{
-            alert(error.message || "\u062E\u0637\u0627 \u062F\u0631 \u0627\u062A\u0635\u0627\u0644 \u0628\u0647 \u062F\u0631\u06AF\u0627\u0647 \u067E\u0631\u062F\u0627\u062E\u062A");
         });
-    });
-});
-function main() {
-    const payableAmount = document.getElementById("payableAmount");
-    const orders = JSON.parse(localStorage.getItem("order")) || [];
-    const total = calculateTotal(orders);
-    localStorage.setItem("total", JSON.stringify(total));
-    (0, _priceFormatJs.renderPrice)(payableAmount, total, "price-display--total");
-    (0, _priceFormatJs.renderPrice)(document.getElementById("totalAmount"), total, "price-display--total");
-    // <div class="cart-item">
-    //   <span class="item-name">کتاب آموزش جاوااسکریپت</span>
-    //   <span class="item-price">85,000 تومان</span>
-    // </div>
-    const ordres = JSON.parse(localStorage.getItem("order")) || [];
-    ordres.forEach((item)=>{
-        const div = document.createElement("div");
-        const spanTitle = document.createElement("span");
-        const spanPrice = (0, _priceFormatJs.createPriceDisplay)(item.price, "price-display--compact");
-        div.classList.add("cart-item");
-        spanTitle.classList.add("item-name");
-        spanPrice.classList.add("item-price");
-        spanTitle.textContent = item.title;
-        div.appendChild(spanTitle);
-        div.appendChild(spanPrice);
-        document.getElementById("cartItemsList").appendChild(div);
-    });
+        const data = await response.json().catch(()=>({}));
+        if (!response.ok || data.message !== "ok" || !data.user || !data.token) {
+            showAuthError("loginError", response.status === 401 ? "\u0627\u06CC\u0645\u06CC\u0644 \u06CC\u0627 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0627\u0634\u062A\u0628\u0627\u0647 \u0627\u0633\u062A." : "\u0648\u0631\u0648\u062F \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0648\u0627\u0631\u062F\u0634\u062F\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.");
+            return;
+        }
+        localStorage.setItem("user", JSON.stringify(data.user));
+        localStorage.setItem("token", JSON.stringify(data.token));
+        passwordInput.value = "";
+        closeAuthenticationModal();
+        window.dispatchEvent(new Event("authStateChanged"));
+        showCheckoutMessage("\u0648\u0631\u0648\u062F \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0627\u0646\u062C\u0627\u0645 \u0634\u062F. \u0627\u06A9\u0646\u0648\u0646 \u0628\u0631\u0627\u06CC \u0627\u062F\u0627\u0645\u0647\u060C \u062F\u0648\u0628\u0627\u0631\u0647 \u0631\u0648\u06CC \xab\u067E\u0631\u062F\u0627\u062E\u062A \u0646\u0647\u0627\u06CC\u06CC\xbb \u0628\u0632\u0646\u06CC\u062F.", "success");
+    } catch (error) {
+        showAuthError("loginError", "\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+    } finally{
+        setFormBusy(button, false, "\u062F\u0631 \u062D\u0627\u0644 \u0648\u0631\u0648\u062F...", "\u0648\u0631\u0648\u062F \u0628\u0647 \u062D\u0633\u0627\u0628");
+    }
 }
-function calculateTotal(orders) {
-    return orders.reduce((total, item)=>{
-        const price = Number(item.price);
-        const quantity = Number(item.quantity ?? 1);
-        if (!Number.isFinite(price) || !Number.isFinite(quantity)) return total;
-        return total + Math.round(price * quantity);
-    }, 0);
+async function submitRegistration() {
+    const nameInput = document.getElementById("registerName");
+    const emailInput = document.getElementById("registerEmail");
+    const passwordInput = document.getElementById("registerPassword");
+    const button = document.getElementById("doRegister");
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    if (name.length < 2) {
+        showAuthError("registerError", "\u0646\u0627\u0645 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F2 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F.");
+        nameInput.focus();
+        return;
+    }
+    if (!emailInput.checkValidity()) {
+        emailInput.reportValidity();
+        return;
+    }
+    if (password.length < 8) {
+        showAuthError("registerError", "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F8 \u06A9\u0627\u0631\u0627\u06A9\u062A\u0631 \u0628\u0627\u0634\u062F.");
+        passwordInput.focus();
+        return;
+    }
+    showAuthError("registerError", "");
+    setFormBusy(button, true, "\u062F\u0631 \u062D\u0627\u0644 \u062B\u0628\u062A\u200C\u0646\u0627\u0645...", "\u062B\u0628\u062A\u200C\u0646\u0627\u0645");
+    try {
+        const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/auth/signup", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name,
+                email,
+                password
+            })
+        });
+        const data = await response.json().catch(()=>({}));
+        if (!response.ok || data.message !== "ok") {
+            const message = response.status === 409 ? "\u0627\u06CC\u0646 \u0627\u06CC\u0645\u06CC\u0644 \u0642\u0628\u0644\u0627\u064B \u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u062E\u0648\u062F \u0634\u0648\u06CC\u062F." : response.status === 422 ? "\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A. \u0646\u0627\u0645\u060C \u0627\u06CC\u0645\u06CC\u0644 \u0648 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F." : "\u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.";
+            showAuthError("registerError", message);
+            return;
+        }
+        document.getElementById("loginEmail").value = email;
+        document.getElementById("loginPass").value = "";
+        passwordInput.value = "";
+        showAuthenticationView("login");
+        showAuthNotice("\u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0628\u0627 \u0645\u0648\u0641\u0642\u06CC\u062A \u0627\u0646\u062C\u0627\u0645 \u0634\u062F. \u0627\u06A9\u0646\u0648\u0646 \u0628\u0627 \u0627\u06CC\u0645\u06CC\u0644 \u0648 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u062E\u0648\u062F \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F.", "success");
+        document.getElementById("loginPass").focus();
+    } catch (error) {
+        showAuthError("registerError", "\u0627\u0631\u062A\u0628\u0627\u0637 \u0628\u0627 \u0633\u0631\u0648\u0631 \u0628\u0631\u0642\u0631\u0627\u0631 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+    } finally{
+        setFormBusy(button, false, "\u062F\u0631 \u062D\u0627\u0644 \u062B\u0628\u062A\u200C\u0646\u0627\u0645...", "\u062B\u0628\u062A\u200C\u0646\u0627\u0645");
+    }
+}
+async function handleFinalPayment() {
+    if (paymentInProgress) return;
+    const orders = readStoredOrders();
+    if (orders.length === 0) {
+        showCheckoutMessage("\u0633\u0628\u062F \u062E\u0631\u06CC\u062F \u0634\u0645\u0627 \u062E\u0627\u0644\u06CC \u0627\u0633\u062A. \u0627\u0628\u062A\u062F\u0627 \u0645\u062D\u0635\u0648\u0644\u06CC \u0628\u0647 \u0633\u0628\u062F \u062E\u0631\u06CC\u062F \u0627\u0636\u0627\u0641\u0647 \u06A9\u0646\u06CC\u062F.", "error");
+        return;
+    }
+    if (!hasAuthenticatedSession()) {
+        openAuthenticationModal("login", "\u0628\u0631\u0627\u06CC \u067E\u0631\u062F\u0627\u062E\u062A \u0646\u0647\u0627\u06CC\u06CC \u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u062E\u0648\u062F \u0634\u0648\u06CC\u062F.");
+        return;
+    }
+    const total = calculateTotal(orders);
+    if (!Number.isSafeInteger(total) || total <= 0) {
+        showCheckoutMessage("\u0645\u0628\u0644\u063A \u0633\u0641\u0627\u0631\u0634 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A. \u0633\u0628\u062F \u062E\u0631\u06CC\u062F \u0631\u0627 \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F.", "error");
+        return;
+    }
+    const button = document.getElementById("finalPayBtn");
+    paymentInProgress = true;
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u0627\u0646\u062A\u0642\u0627\u0644 \u0628\u0647 \u062F\u0631\u06AF\u0627\u0647...";
+    try {
+        localStorage.setItem("total", JSON.stringify(total));
+        const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/payment", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                orders,
+                total
+            })
+        });
+        const data = await response.json().catch(()=>({}));
+        if (response.status === 401) {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            window.dispatchEvent(new Event("authStateChanged"));
+            openAuthenticationModal("login", "\u0646\u0634\u0633\u062A \u0648\u0631\u0648\u062F \u0634\u0645\u0627 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A. \u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0634\u0648\u06CC\u062F.");
+            return;
+        }
+        if (!response.ok || !data.url) throw new Error(data.error || "\u0634\u0631\u0648\u0639 \u067E\u0631\u062F\u0627\u062E\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        window.location.href = data.url;
+    } catch (error) {
+        showCheckoutMessage(error.message || "\u062E\u0637\u0627 \u062F\u0631 \u0627\u062A\u0635\u0627\u0644 \u0628\u0647 \u062F\u0631\u06AF\u0627\u0647 \u067E\u0631\u062F\u0627\u062E\u062A.", "error");
+    } finally{
+        paymentInProgress = false;
+        if (button.isConnected) {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
+    }
 }
 
 },{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {

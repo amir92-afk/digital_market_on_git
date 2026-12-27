@@ -746,7 +746,7 @@ function logoutAndReturnHome() {
     localStorage.removeItem("user");
     window.location.replace("index.html");
 }
-document.addEventListener("DOMContentLoaded", ()=>{
+function renderSiteHeader() {
     const actions = document.querySelector("[data-site-header]");
     const user = readStoredUser();
     const isLoggedIn = Boolean(user && localStorage.getItem("token"));
@@ -759,14 +759,9 @@ document.addEventListener("DOMContentLoaded", ()=>{
         cartLink.setAttribute("title", "\u0633\u0628\u062F \u062E\u0631\u06CC\u062F");
         const cartCount = document.createElement("span");
         cartCount.className = "header-cart-count";
-        const refreshCartCount = ()=>{
-            cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
-        };
-        refreshCartCount();
+        cartCount.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
         cartLink.appendChild(cartCount);
         actions.appendChild(cartLink);
-        window.addEventListener("cartUpdated", refreshCartCount);
-        window.addEventListener("storage", refreshCartCount);
         if (isLoggedIn) {
             actions.appendChild(createHeaderLink("\u062F\u0627\u0634\u0628\u0648\u0631\u062F", "dashboard.html", "primary"));
             actions.appendChild(createHeaderLink("\u062A\u06CC\u06A9\u062A\u200C\u0647\u0627", user.role === "admin" ? "admin-ticket.html" : "my-ticket.html", "primary"));
@@ -787,7 +782,15 @@ document.addEventListener("DOMContentLoaded", ()=>{
     }
     const dashboardLogout = document.getElementById("logoutBtn");
     if (dashboardLogout) dashboardLogout.addEventListener("click", logoutAndReturnHome);
-});
+}
+function refreshHeaderCartCount() {
+    const count = document.querySelector("[data-site-header] .header-cart-count");
+    if (count) count.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
+}
+document.addEventListener("DOMContentLoaded", renderSiteHeader);
+window.addEventListener("authStateChanged", renderSiteHeader);
+window.addEventListener("cartUpdated", refreshHeaderCartCount);
+window.addEventListener("storage", refreshHeaderCartCount);
 
 },{}]},["9OI3f","ijYG2"], "ijYG2", "parcelRequire94c2", {})
 
