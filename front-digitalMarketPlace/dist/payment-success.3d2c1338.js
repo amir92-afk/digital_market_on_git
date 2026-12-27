@@ -716,6 +716,7 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 },{}],"4u03Z":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
 var _priceFormatJs = require("./price-format.js");
+var _cartStorageJs = require("./cart-storage.js");
 document.addEventListener("DOMContentLoaded", async ()=>{
     const state = document.getElementById("paymentState");
     const content = document.getElementById("paymentContent");
@@ -763,18 +764,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
     }
 });
 function clearPurchasedCart() {
-    localStorage.removeItem("order");
-    localStorage.removeItem("total");
-    const storedUser = localStorage.getItem("user");
-    if (!storedUser) return;
-    try {
-        const user = JSON.parse(storedUser);
-        if (!user || typeof user !== "object" || Array.isArray(user)) return;
-        user.quantity = 0;
-        localStorage.setItem("user", JSON.stringify(user));
-    } catch  {
-        return;
-    }
+    (0, _cartStorageJs.clearCart)();
 }
 function startRedirectCountdown() {
     const counter = document.getElementById("countdown");
@@ -789,7 +779,7 @@ function startRedirectCountdown() {
     }, 1000);
 }
 
-},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {
+},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY","./cart-storage.js":"4uCFz"}],"4DFrK":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "authFetch", ()=>authFetch);
@@ -982,6 +972,158 @@ function renderPrice(container, value, extraClassNames = "") {
 function createPriceDisplay(value, extraClassNames = "") {
     const container = document.createElement("span");
     return renderPrice(container, value, extraClassNames);
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"4uCFz":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "getCurrentCartStorageKey", ()=>getCurrentCartStorageKey);
+parcelHelpers.export(exports, "readCart", ()=>readCart);
+parcelHelpers.export(exports, "writeCart", ()=>writeCart);
+parcelHelpers.export(exports, "addCartItem", ()=>addCartItem);
+parcelHelpers.export(exports, "mergeGuestCartIntoCurrentUser", ()=>mergeGuestCartIntoCurrentUser);
+parcelHelpers.export(exports, "clearCart", ()=>clearCart);
+parcelHelpers.export(exports, "getCartQuantity", ()=>getCartQuantity);
+const LEGACY_CART_KEY = "order";
+const GUEST_CART_KEY = "order_guest";
+const USER_CART_KEY_PREFIX = "order_user_";
+let legacyMigrationChecked = false;
+function readStoredUser() {
+    try {
+        const user = JSON.parse(localStorage.getItem("user") || "null");
+        return user && typeof user === "object" && !Array.isArray(user) ? user : null;
+    } catch  {
+        return null;
+    }
+}
+function getAuthenticatedUserId() {
+    if (!localStorage.getItem("token")) return null;
+    const user = readStoredUser();
+    if (!user || typeof user.id !== "string" && typeof user.id !== "number") return null;
+    const userId = String(user.id).trim();
+    return userId || null;
+}
+function getUserCartKey(userId) {
+    return USER_CART_KEY_PREFIX + encodeURIComponent(String(userId));
+}
+function parseOrders(rawValue) {
+    if (!rawValue) return [];
+    try {
+        const orders = JSON.parse(rawValue);
+        return Array.isArray(orders) ? orders.filter((item)=>item && typeof item === "object" && !Array.isArray(item)) : [];
+    } catch  {
+        return [];
+    }
+}
+function normalizeQuantity(value) {
+    const quantity = Number(value);
+    return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1;
+}
+function mergeOrderLists(primaryOrders, additionalOrders) {
+    const merged = [];
+    const indexesById = new Map();
+    for (const item of [
+        ...primaryOrders,
+        ...additionalOrders
+    ]){
+        if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+        const itemId = item.id === undefined || item.id === null ? null : String(item.id);
+        const quantity = normalizeQuantity(item.quantity);
+        if (itemId === null || !itemId.trim()) {
+            merged.push({
+                ...item,
+                quantity
+            });
+            continue;
+        }
+        const existingIndex = indexesById.get(itemId);
+        if (existingIndex === undefined) {
+            indexesById.set(itemId, merged.length);
+            merged.push({
+                ...item,
+                quantity
+            });
+            continue;
+        }
+        const existing = merged[existingIndex];
+        const combinedQuantity = normalizeQuantity(existing.quantity) + quantity;
+        merged[existingIndex] = {
+            ...existing,
+            ...item,
+            quantity: combinedQuantity
+        };
+    }
+    return merged;
+}
+function migrateLegacyCart() {
+    if (legacyMigrationChecked) return;
+    legacyMigrationChecked = true;
+    const legacyValue = localStorage.getItem(LEGACY_CART_KEY);
+    if (legacyValue === null) return;
+    const userId = getAuthenticatedUserId();
+    if (userId !== null) {
+        const accountCartKey = getUserCartKey(userId);
+        const currentOrders = parseOrders(localStorage.getItem(accountCartKey));
+        const legacyOrders = parseOrders(legacyValue);
+        const migratedOrders = mergeOrderLists(currentOrders, legacyOrders);
+        if (migratedOrders.length > 0 || localStorage.getItem(accountCartKey) !== null) localStorage.setItem(accountCartKey, JSON.stringify(migratedOrders));
+    }
+    localStorage.removeItem(LEGACY_CART_KEY);
+    localStorage.removeItem("total");
+}
+function getCurrentCartStorageKey() {
+    const userId = getAuthenticatedUserId();
+    return userId === null ? GUEST_CART_KEY : getUserCartKey(userId);
+}
+function readCart() {
+    migrateLegacyCart();
+    return parseOrders(localStorage.getItem(getCurrentCartStorageKey()));
+}
+function writeCart(orders) {
+    migrateLegacyCart();
+    localStorage.setItem(getCurrentCartStorageKey(), JSON.stringify(Array.isArray(orders) ? orders : []));
+    window.dispatchEvent(new Event("cartUpdated"));
+}
+function addCartItem(product) {
+    if (!product || typeof product !== "object" || product.id === undefined || product.id === null) return readCart();
+    const orders = readCart();
+    const existingIndex = orders.findIndex((item)=>String(item.id) === String(product.id));
+    if (existingIndex >= 0) {
+        const currentQuantity = normalizeQuantity(orders[existingIndex].quantity);
+        orders[existingIndex] = {
+            ...orders[existingIndex],
+            ...product,
+            quantity: Math.min(Number.MAX_SAFE_INTEGER, currentQuantity + 1)
+        };
+    } else orders.push({
+        ...product,
+        quantity: 1
+    });
+    writeCart(orders);
+    return orders;
+}
+function mergeGuestCartIntoCurrentUser() {
+    migrateLegacyCart();
+    const userId = getAuthenticatedUserId();
+    if (userId === null) return readCart();
+    const accountCartKey = getUserCartKey(userId);
+    const accountOrders = parseOrders(localStorage.getItem(accountCartKey));
+    const guestOrders = parseOrders(localStorage.getItem(GUEST_CART_KEY));
+    if (guestOrders.length === 0) return accountOrders;
+    const mergedOrders = mergeOrderLists(accountOrders, guestOrders);
+    localStorage.setItem(accountCartKey, JSON.stringify(mergedOrders));
+    localStorage.removeItem(GUEST_CART_KEY);
+    window.dispatchEvent(new Event("cartUpdated"));
+    return mergedOrders;
+}
+function clearCart() {
+    migrateLegacyCart();
+    localStorage.removeItem(getCurrentCartStorageKey());
+    localStorage.removeItem("total");
+    window.dispatchEvent(new Event("cartUpdated"));
+}
+function getCartQuantity() {
+    return readCart().reduce((total, item)=>total + normalizeQuantity(item && item.quantity), 0);
 }
 
 },{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}]},["hKvmu","4u03Z"], "4u03Z", "parcelRequire94c2", {})

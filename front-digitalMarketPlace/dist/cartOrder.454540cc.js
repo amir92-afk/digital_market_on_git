@@ -714,173 +714,301 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 }
 
 },{}],"hkQnd":[function(require,module,exports,__globalThis) {
+var _cartStorageJs = require("./cart-storage.js");
 var _priceFormatJs = require("./price-format.js");
 document.addEventListener("DOMContentLoaded", ()=>{
-    createCartOrder();
-    document.getElementById("checkout-btn").addEventListener("click", ()=>{
-        const orders = JSON.parse(localStorage.getItem("order")) || [];
+    renderCartOrder();
+    const checkoutButton = document.getElementById("checkout-btn");
+    checkoutButton?.addEventListener("click", ()=>{
+        const orders = (0, _cartStorageJs.readCart)();
+        if (orders.length === 0) return;
         const total = calculateCartTotal(orders);
         localStorage.setItem("total", JSON.stringify(total));
         window.location.href = "checkout.html";
     });
-});
-function createCartOrder() {
-    const orders = JSON.parse(localStorage.getItem("order")) || [];
-    const cart_items = document.getElementById("cart-items");
-    const spanTotal = document.getElementById("total-price");
-    // var ses = JSON.parse(sessionStorage.getItem("orders")) || [];
-    var total = 0;
-    orders.forEach((item)=>{
-        const divCartItem = document.createElement("div");
-        const divCartItemInfo = document.createElement("div");
-        const divCartItemTitle = document.createElement("div");
-        const divCartItemPrice = document.createElement("div");
-        const divCartItemquantity = document.createElement("div");
-        const divCartItemTotal = document.createElement("div");
-        const qty_btn_pos = document.createElement("button");
-        const qty_btn_mine = document.createElement("button");
-        const remove_btn = document.createElement("button");
-        const qty_value = document.createElement("span");
-        //Add class
-        divCartItem.classList.add("cart-item");
-        divCartItemInfo.classList.add("cart-item-info");
-        divCartItemTitle.classList.add("cart-item-title");
-        divCartItemPrice.classList.add("cart-item-price");
-        divCartItemquantity.classList.add("cart-item-quantity");
-        qty_btn_pos.classList.add("qty-btn");
-        qty_btn_mine.classList.add("qty-btn");
-        qty_value.classList.add("qty-value");
-        divCartItemTotal.classList.add("cart-item-total");
-        remove_btn.classList.add("remove-btn");
-        //Add Value
-        qty_value.id = "qty_value";
-        divCartItemTitle.textContent = item.title;
-        (0, _priceFormatJs.renderPrice)(divCartItemPrice, item.price, "price-display--compact");
-        // ses.push(item);
-        qty_btn_pos.textContent = "+";
-        qty_btn_mine.textContent = "-";
-        qty_value.textContent = ' ' + item.quantity + ' ';
-        (0, _priceFormatJs.renderPrice)(divCartItemTotal, update_one_TotalPrice(item.price, qty_value.textContent), "price-display--compact");
-        remove_btn.textContent = "\uD83D\uDDD1\uFE0F";
-        remove_btn.id = item.id;
-        total = total + update_one_TotalPrice(item.price, item.quantity);
-        //Add Event
-        qty_btn_pos.addEventListener("click", ()=>{
-            qty_value.textContent = parseInt(qty_value.textContent) + 1;
-            persistCartQuantity(item, qty_value.textContent);
-            const user = JSON.parse(localStorage.getItem("user"));
-            if (user) {
-                user.quantity = qty_value.textContent;
-                localStorage.setItem("user", JSON.stringify(user));
-            }
-            (0, _priceFormatJs.renderPrice)(divCartItemTotal, update_one_TotalPrice(item.price, qty_value.textContent), "price-display--compact");
-            const newTotal = updateTotalprice();
-            (0, _priceFormatJs.renderPrice)(spanTotal, newTotal, "price-display--total");
-            localStorage.setItem("total", JSON.stringify(newTotal));
-        });
-        qty_btn_mine.addEventListener("click", ()=>{
-            const nextQuantity = Math.max(1, parseInt(qty_value.textContent) - 1);
-            qty_value.textContent = nextQuantity;
-            persistCartQuantity(item, nextQuantity);
-            const user = JSON.parse(localStorage.getItem("user"));
-            if (user) {
-                user.quantity = nextQuantity;
-                localStorage.setItem("user", JSON.stringify(user));
-            }
-            (0, _priceFormatJs.renderPrice)(divCartItemTotal, update_one_TotalPrice(item.price, nextQuantity), "price-display--compact");
-            const newTotal = updateTotalprice();
-            (0, _priceFormatJs.renderPrice)(spanTotal, newTotal, "price-display--total");
-            localStorage.setItem("total", JSON.stringify(newTotal));
-        });
-        remove_btn.addEventListener("click", ()=>{
-            const order_fordelete = JSON.parse(localStorage.getItem("order")) || [];
-            var total = JSON.parse(localStorage.getItem("total"));
-            const user = JSON.parse(localStorage.getItem("user"));
-            for (const element of order_fordelete)if (parseInt(element.id) == parseInt(item.id)) {
-                remove_btn.parentNode.parentNode.removeChild(remove_btn.parentNode);
-                const filteredOrders = order_fordelete.filter((order)=>{
-                    // چک می‌کنیم که id هر دو طرف (از localStorage و item) یکسان باشند
-                    // تبدیل به string برای جلوگیری از مشکلات نوع داده (عدد و رشته)
-                    return String(order.id) !== String(item.id);
-                });
-                if (!filteredOrders || filteredOrders.length == 0) {
-                    localStorage.removeItem("order");
-                    localStorage.removeItem("total");
-                    if (user) {
-                        user.quantity = 0;
-                        localStorage.setItem("user", JSON.stringify(user));
-                    }
-                    cart_items.innerHTML = "";
-                    createCartOrder();
-                } else {
-                    console.log(cart_items.children.length);
-                    if (user) {
-                        user.quantity = cart_items.children.length;
-                        localStorage.setItem("user", JSON.stringify(user));
-                    }
-                    localStorage.setItem("order", JSON.stringify(filteredOrders));
-                    //total local fix she
-                    total = calculateCartTotal(filteredOrders);
-                    localStorage.setItem("total", JSON.stringify(total));
-                    cart_items.innerHTML = "";
-                    createCartOrder();
-                }
-            }
-        });
-        //Append Child
-        divCartItemInfo.appendChild(divCartItemTitle);
-        divCartItemInfo.appendChild(divCartItemPrice);
-        divCartItem.appendChild(divCartItemInfo);
-        divCartItemquantity.appendChild(qty_btn_mine);
-        divCartItemquantity.appendChild(qty_value);
-        divCartItemquantity.appendChild(qty_btn_pos);
-        divCartItem.appendChild(divCartItemquantity);
-        divCartItem.appendChild(divCartItemTotal);
-        divCartItem.appendChild(remove_btn);
-        cart_items.appendChild(divCartItem);
+    window.addEventListener("authStateChanged", renderCartOrder);
+    window.addEventListener("storage", (event)=>{
+        if (event.key === "user" || event.key === "token" || event.key === null || typeof event.key === "string" && event.key.startsWith("order_")) renderCartOrder();
     });
-    const cartTotal = calculateCartTotal(orders);
-    (0, _priceFormatJs.renderPrice)(spanTotal, cartTotal, "price-display--total");
-    localStorage.setItem("total", JSON.stringify(cartTotal));
-// sessionStorage.setItem("order", JSON.stringify(ses));
-//   <div class="cart-item">
-//     <div class="cart-item-info">
-//       <div class="cart-item-title">قالب حرفه‌ی وب‌سایت</div>
-//       <div class="cart-item-price">120,000 تومان</div>
-//     </div>
-//     <div class="cart-item-quantity">
-//       <button class="qty-btn">-</button>
-//       <span class="qty-value">1</span>
-//       <button class="qty-btn">+</button>
-//     </div>
-//     <div class="cart-item-total">120,000 تومان</div>
-//     <button class="remove-btn">🗑️</button>
-//   </div>
-// console.log(orders);
+});
+function renderCartOrder() {
+    const cartItems = document.getElementById("cart-items");
+    const totalElement = document.getElementById("total-price");
+    const checkoutButton = document.getElementById("checkout-btn");
+    if (!cartItems || !totalElement) return;
+    const orders = (0, _cartStorageJs.readCart)();
+    cartItems.replaceChildren();
+    if (orders.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "cart-empty";
+        emptyMessage.textContent = "\u0633\u0628\u062F \u062E\u0631\u06CC\u062F \u0634\u0645\u0627 \u062E\u0627\u0644\u06CC \u0627\u0633\u062A.";
+        cartItems.appendChild(emptyMessage);
+        localStorage.removeItem("total");
+        (0, _priceFormatJs.renderPrice)(totalElement, 0, "price-display--total");
+        if (checkoutButton) checkoutButton.disabled = true;
+        return;
+    }
+    orders.forEach((item)=>{
+        const row = document.createElement("div");
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        const price = document.createElement("div");
+        const quantityControls = document.createElement("div");
+        const decrementButton = document.createElement("button");
+        const incrementButton = document.createElement("button");
+        const quantityValue = document.createElement("span");
+        const itemTotal = document.createElement("div");
+        const removeButton = document.createElement("button");
+        row.className = "cart-item";
+        info.className = "cart-item-info";
+        title.className = "cart-item-title";
+        price.className = "cart-item-price";
+        quantityControls.className = "cart-item-quantity";
+        decrementButton.className = "qty-btn";
+        incrementButton.className = "qty-btn";
+        quantityValue.className = "qty-value";
+        itemTotal.className = "cart-item-total";
+        removeButton.className = "remove-btn";
+        title.textContent = item.title || "\u0645\u062D\u0635\u0648\u0644";
+        (0, _priceFormatJs.renderPrice)(price, item.price, "price-display--compact");
+        const quantity = normalizeQuantity(item.quantity);
+        quantityValue.textContent = new Intl.NumberFormat("fa-IR").format(quantity);
+        decrementButton.type = "button";
+        incrementButton.type = "button";
+        removeButton.type = "button";
+        decrementButton.textContent = "-";
+        incrementButton.textContent = "+";
+        removeButton.textContent = "\uD83D\uDDD1\uFE0F";
+        (0, _priceFormatJs.renderPrice)(itemTotal, calculateItemTotal(item.price, quantity), "price-display--compact");
+        decrementButton.addEventListener("click", ()=>{
+            updateCartItemQuantity(item.id, Math.max(1, quantity - 1));
+        });
+        incrementButton.addEventListener("click", ()=>{
+            updateCartItemQuantity(item.id, Math.min(Number.MAX_SAFE_INTEGER, quantity + 1));
+        });
+        removeButton.addEventListener("click", ()=>{
+            const updatedOrders = (0, _cartStorageJs.readCart)().filter((order)=>String(order.id) !== String(item.id));
+            (0, _cartStorageJs.writeCart)(updatedOrders);
+            renderCartOrder();
+        });
+        info.append(title, price);
+        quantityControls.append(decrementButton, quantityValue, incrementButton);
+        row.append(info, quantityControls, itemTotal, removeButton);
+        cartItems.appendChild(row);
+    });
+    const total = calculateCartTotal(orders);
+    localStorage.setItem("total", JSON.stringify(total));
+    (0, _priceFormatJs.renderPrice)(totalElement, total, "price-display--total");
+    if (checkoutButton) checkoutButton.disabled = false;
 }
-function update_one_TotalPrice(price, quantity) {
+function updateCartItemQuantity(itemId, quantity) {
+    const updatedOrders = (0, _cartStorageJs.readCart)().map((item)=>{
+        if (String(item.id) !== String(itemId)) return item;
+        return {
+            ...item,
+            quantity
+        };
+    });
+    (0, _cartStorageJs.writeCart)(updatedOrders);
+    renderCartOrder();
+}
+function normalizeQuantity(value) {
+    const quantity = Number(value);
+    return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1;
+}
+function calculateItemTotal(price, quantity) {
     const amount = Number(price);
     const count = Number(quantity);
     if (!Number.isFinite(amount) || !Number.isFinite(count)) return 0;
     return Math.round(amount * count);
 }
 function calculateCartTotal(orders) {
-    return orders.reduce((total, item)=>total + update_one_TotalPrice(item.price, item.quantity), 0);
-}
-function updateTotalprice() {
-    const orders = JSON.parse(localStorage.getItem("order")) || [];
-    return calculateCartTotal(orders);
-}
-function persistCartQuantity(item, quantity) {
-    const orders = JSON.parse(localStorage.getItem("order")) || [];
-    const updated = orders.map((order)=>String(order.id) === String(item.id) ? {
-            ...order,
-            quantity: Number(quantity)
-        } : order);
-    localStorage.setItem("order", JSON.stringify(updated));
+    return orders.reduce((total, item)=>total + calculateItemTotal(item.price, normalizeQuantity(item.quantity)), 0);
 }
 
-},{"./price-format.js":"2vwQY"}],"2vwQY":[function(require,module,exports,__globalThis) {
+},{"./cart-storage.js":"4uCFz","./price-format.js":"2vwQY"}],"4uCFz":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "getCurrentCartStorageKey", ()=>getCurrentCartStorageKey);
+parcelHelpers.export(exports, "readCart", ()=>readCart);
+parcelHelpers.export(exports, "writeCart", ()=>writeCart);
+parcelHelpers.export(exports, "addCartItem", ()=>addCartItem);
+parcelHelpers.export(exports, "mergeGuestCartIntoCurrentUser", ()=>mergeGuestCartIntoCurrentUser);
+parcelHelpers.export(exports, "clearCart", ()=>clearCart);
+parcelHelpers.export(exports, "getCartQuantity", ()=>getCartQuantity);
+const LEGACY_CART_KEY = "order";
+const GUEST_CART_KEY = "order_guest";
+const USER_CART_KEY_PREFIX = "order_user_";
+let legacyMigrationChecked = false;
+function readStoredUser() {
+    try {
+        const user = JSON.parse(localStorage.getItem("user") || "null");
+        return user && typeof user === "object" && !Array.isArray(user) ? user : null;
+    } catch  {
+        return null;
+    }
+}
+function getAuthenticatedUserId() {
+    if (!localStorage.getItem("token")) return null;
+    const user = readStoredUser();
+    if (!user || typeof user.id !== "string" && typeof user.id !== "number") return null;
+    const userId = String(user.id).trim();
+    return userId || null;
+}
+function getUserCartKey(userId) {
+    return USER_CART_KEY_PREFIX + encodeURIComponent(String(userId));
+}
+function parseOrders(rawValue) {
+    if (!rawValue) return [];
+    try {
+        const orders = JSON.parse(rawValue);
+        return Array.isArray(orders) ? orders.filter((item)=>item && typeof item === "object" && !Array.isArray(item)) : [];
+    } catch  {
+        return [];
+    }
+}
+function normalizeQuantity(value) {
+    const quantity = Number(value);
+    return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1;
+}
+function mergeOrderLists(primaryOrders, additionalOrders) {
+    const merged = [];
+    const indexesById = new Map();
+    for (const item of [
+        ...primaryOrders,
+        ...additionalOrders
+    ]){
+        if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+        const itemId = item.id === undefined || item.id === null ? null : String(item.id);
+        const quantity = normalizeQuantity(item.quantity);
+        if (itemId === null || !itemId.trim()) {
+            merged.push({
+                ...item,
+                quantity
+            });
+            continue;
+        }
+        const existingIndex = indexesById.get(itemId);
+        if (existingIndex === undefined) {
+            indexesById.set(itemId, merged.length);
+            merged.push({
+                ...item,
+                quantity
+            });
+            continue;
+        }
+        const existing = merged[existingIndex];
+        const combinedQuantity = normalizeQuantity(existing.quantity) + quantity;
+        merged[existingIndex] = {
+            ...existing,
+            ...item,
+            quantity: combinedQuantity
+        };
+    }
+    return merged;
+}
+function migrateLegacyCart() {
+    if (legacyMigrationChecked) return;
+    legacyMigrationChecked = true;
+    const legacyValue = localStorage.getItem(LEGACY_CART_KEY);
+    if (legacyValue === null) return;
+    const userId = getAuthenticatedUserId();
+    if (userId !== null) {
+        const accountCartKey = getUserCartKey(userId);
+        const currentOrders = parseOrders(localStorage.getItem(accountCartKey));
+        const legacyOrders = parseOrders(legacyValue);
+        const migratedOrders = mergeOrderLists(currentOrders, legacyOrders);
+        if (migratedOrders.length > 0 || localStorage.getItem(accountCartKey) !== null) localStorage.setItem(accountCartKey, JSON.stringify(migratedOrders));
+    }
+    localStorage.removeItem(LEGACY_CART_KEY);
+    localStorage.removeItem("total");
+}
+function getCurrentCartStorageKey() {
+    const userId = getAuthenticatedUserId();
+    return userId === null ? GUEST_CART_KEY : getUserCartKey(userId);
+}
+function readCart() {
+    migrateLegacyCart();
+    return parseOrders(localStorage.getItem(getCurrentCartStorageKey()));
+}
+function writeCart(orders) {
+    migrateLegacyCart();
+    localStorage.setItem(getCurrentCartStorageKey(), JSON.stringify(Array.isArray(orders) ? orders : []));
+    window.dispatchEvent(new Event("cartUpdated"));
+}
+function addCartItem(product) {
+    if (!product || typeof product !== "object" || product.id === undefined || product.id === null) return readCart();
+    const orders = readCart();
+    const existingIndex = orders.findIndex((item)=>String(item.id) === String(product.id));
+    if (existingIndex >= 0) {
+        const currentQuantity = normalizeQuantity(orders[existingIndex].quantity);
+        orders[existingIndex] = {
+            ...orders[existingIndex],
+            ...product,
+            quantity: Math.min(Number.MAX_SAFE_INTEGER, currentQuantity + 1)
+        };
+    } else orders.push({
+        ...product,
+        quantity: 1
+    });
+    writeCart(orders);
+    return orders;
+}
+function mergeGuestCartIntoCurrentUser() {
+    migrateLegacyCart();
+    const userId = getAuthenticatedUserId();
+    if (userId === null) return readCart();
+    const accountCartKey = getUserCartKey(userId);
+    const accountOrders = parseOrders(localStorage.getItem(accountCartKey));
+    const guestOrders = parseOrders(localStorage.getItem(GUEST_CART_KEY));
+    if (guestOrders.length === 0) return accountOrders;
+    const mergedOrders = mergeOrderLists(accountOrders, guestOrders);
+    localStorage.setItem(accountCartKey, JSON.stringify(mergedOrders));
+    localStorage.removeItem(GUEST_CART_KEY);
+    window.dispatchEvent(new Event("cartUpdated"));
+    return mergedOrders;
+}
+function clearCart() {
+    migrateLegacyCart();
+    localStorage.removeItem(getCurrentCartStorageKey());
+    localStorage.removeItem("total");
+    window.dispatchEvent(new Event("cartUpdated"));
+}
+function getCartQuantity() {
+    return readCart().reduce((total, item)=>total + normalizeQuantity(item && item.quantity), 0);
+}
+
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"jnFvT":[function(require,module,exports,__globalThis) {
+exports.interopDefault = function(a) {
+    return a && a.__esModule ? a : {
+        default: a
+    };
+};
+exports.defineInteropFlag = function(a) {
+    Object.defineProperty(a, '__esModule', {
+        value: true
+    });
+};
+exports.exportAll = function(source, dest) {
+    Object.keys(source).forEach(function(key) {
+        if (key === 'default' || key === '__esModule' || Object.prototype.hasOwnProperty.call(dest, key)) return;
+        Object.defineProperty(dest, key, {
+            enumerable: true,
+            get: function() {
+                return source[key];
+            }
+        });
+    });
+    return dest;
+};
+exports.export = function(dest, destName, get) {
+    Object.defineProperty(dest, destName, {
+        enumerable: true,
+        get: get
+    });
+};
+
+},{}],"2vwQY":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);
@@ -943,36 +1071,6 @@ function createPriceDisplay(value, extraClassNames = "") {
     return renderPrice(container, value, extraClassNames);
 }
 
-},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"jnFvT":[function(require,module,exports,__globalThis) {
-exports.interopDefault = function(a) {
-    return a && a.__esModule ? a : {
-        default: a
-    };
-};
-exports.defineInteropFlag = function(a) {
-    Object.defineProperty(a, '__esModule', {
-        value: true
-    });
-};
-exports.exportAll = function(source, dest) {
-    Object.keys(source).forEach(function(key) {
-        if (key === 'default' || key === '__esModule' || Object.prototype.hasOwnProperty.call(dest, key)) return;
-        Object.defineProperty(dest, key, {
-            enumerable: true,
-            get: function() {
-                return source[key];
-            }
-        });
-    });
-    return dest;
-};
-exports.export = function(dest, destName, get) {
-    Object.defineProperty(dest, destName, {
-        enumerable: true,
-        get: get
-    });
-};
-
-},{}]},["h77cx","hkQnd"], "hkQnd", "parcelRequire94c2", {})
+},{"@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}]},["h77cx","hkQnd"], "hkQnd", "parcelRequire94c2", {})
 
 //# sourceMappingURL=cartOrder.454540cc.js.map
