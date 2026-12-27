@@ -1,5 +1,6 @@
 import { authFetch } from "./authFetch.js";
 import { updateCartCount } from "./cart.js";
+import { addCartItem, writeCart } from "./cart-storage.js";
 import { renderPrice, formatPriceInput, toPriceDigits } from "./price-format.js";
 //inside newProduct.html
 const productForm = document.getElementById("productForm");
@@ -117,7 +118,7 @@ function buyNow() {
       .then((res) => res.json())
       .then((data) => {
         const order = [{ id: data.id, title: data.title, price: data.price, quantity: 1 }];
-        localStorage.setItem("order", JSON.stringify(order));
+        writeCart(order);
         localStorage.setItem("total", JSON.stringify(data.price));
         window.location.href = "checkout.html";
       });
@@ -348,25 +349,5 @@ function addToCart() {
     });
 }
 function fixorder(data) {
-  let orders = [];
-
-  try {
-    const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
-    orders = Array.isArray(storedOrders) ? storedOrders : [];
-  } catch {
-    orders = [];
-  }
-
-  const existingIndex = orders.findIndex(
-    (item) => String(item.id) === String(data.id)
-  );
-
-  if (existingIndex !== -1) {
-    const currentQuantity = Number(orders[existingIndex].quantity) || 1;
-    orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
-  } else {
-    orders.push({ ...data, quantity: 1 });
-  }
-
-  localStorage.setItem("order", JSON.stringify(orders));
+  addCartItem(data);
 }

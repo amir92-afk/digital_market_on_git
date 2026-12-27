@@ -1,6 +1,7 @@
 import { authFetch } from "./authFetch.js";
 import { createProduct, createProductAdmin } from "./cart.js";
 import { checkRoleforCreateproduct } from "./Services.js";
+import { clearCart, getCartQuantity } from "./cart-storage.js";
 document.addEventListener("DOMContentLoaded", () => {
   if (document.getElementById("productsGrid").children.length == 0) {
     const productsGrid = document.getElementById("productsGrid");
@@ -18,15 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const orderIds = urlparams2.get("orderIds");
   const payment = urlparams.get("payment");
   if (payment === "success") {
-    localStorage.removeItem("total");
-    localStorage.removeItem("order");
-    const user = JSON.parse(localStorage.getItem("user") || "null");
-    if (user) {
-      user.quantity = 0;
-      localStorage.setItem("user", JSON.stringify(user));
-    }
-    const cartCount = document.getElementById("cartCount");
-    if (cartCount) cartCount.textContent = "0";
+    clearCart();
     window.history.replaceState({}, "", window.location.pathname);
   } else if (payment === "failed") {
     alert("پرداخت ناموفق بود یا توسط درگاه تأیید نشد.");
@@ -103,16 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (window.location.hash === "#register") signUp();
 });
 function getStoredCartQuantity() {
-  try {
-    const orders = JSON.parse(localStorage.getItem("order") || "[]");
-    if (!Array.isArray(orders)) return 0;
-    return orders.reduce((total, item) => {
-      const quantity = Number(item && item.quantity);
-      return total + (Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1);
-    }, 0);
-  } catch {
-    return 0;
-  }
+  return getCartQuantity();
 }
 
 function updateHeaderAuthState(user) {

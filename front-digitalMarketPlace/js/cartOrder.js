@@ -1,164 +1,126 @@
+import { readCart, writeCart } from "./cart-storage.js";
 import { renderPrice } from "./price-format.js";
 
 document.addEventListener("DOMContentLoaded", () => {
-  createCartOrder();
-  document.getElementById("checkout-btn").addEventListener("click", () => {
-    const orders = JSON.parse(localStorage.getItem("order")) || [];
+  renderCartOrder();
+
+  const checkoutButton = document.getElementById("checkout-btn");
+  checkoutButton?.addEventListener("click", () => {
+    const orders = readCart();
+    if (orders.length === 0) return;
     const total = calculateCartTotal(orders);
     localStorage.setItem("total", JSON.stringify(total));
     window.location.href = "checkout.html";
   });
+
+  window.addEventListener("authStateChanged", renderCartOrder);
+  window.addEventListener("storage", (event) => {
+    if (
+      event.key === "user" ||
+      event.key === "token" ||
+      event.key === null ||
+      (typeof event.key === "string" && event.key.startsWith("order_"))
+    ) {
+      renderCartOrder();
+    }
+  });
 });
-function createCartOrder() {
-  const orders = JSON.parse(localStorage.getItem("order")) || [];
-  const cart_items = document.getElementById("cart-items");
-  const spanTotal = document.getElementById("total-price");
-  // var ses = JSON.parse(sessionStorage.getItem("orders")) || [];
-  var total = 0;
+
+function renderCartOrder() {
+  const cartItems = document.getElementById("cart-items");
+  const totalElement = document.getElementById("total-price");
+  const checkoutButton = document.getElementById("checkout-btn");
+  if (!cartItems || !totalElement) return;
+
+  const orders = readCart();
+  cartItems.replaceChildren();
+
+  if (orders.length === 0) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.className = "cart-empty";
+    emptyMessage.textContent = "سبد خرید شما خالی است.";
+    cartItems.appendChild(emptyMessage);
+    localStorage.removeItem("total");
+    renderPrice(totalElement, 0, "price-display--total");
+    if (checkoutButton) checkoutButton.disabled = true;
+    return;
+  }
+
   orders.forEach((item) => {
-    const divCartItem = document.createElement("div");
-    const divCartItemInfo = document.createElement("div");
-    const divCartItemTitle = document.createElement("div");
-    const divCartItemPrice = document.createElement("div");
-    const divCartItemquantity = document.createElement("div");
-    const divCartItemTotal = document.createElement("div");
-    const qty_btn_pos = document.createElement("button");
-    const qty_btn_mine = document.createElement("button");
-    const remove_btn = document.createElement("button");
-    const qty_value = document.createElement("span");
-    //Add class
-    divCartItem.classList.add("cart-item");
-    divCartItemInfo.classList.add("cart-item-info");
-    divCartItemTitle.classList.add("cart-item-title");
-    divCartItemPrice.classList.add("cart-item-price");
-    divCartItemquantity.classList.add("cart-item-quantity");
-    qty_btn_pos.classList.add("qty-btn");
-    qty_btn_mine.classList.add("qty-btn");
-    qty_value.classList.add("qty-value");
-    divCartItemTotal.classList.add("cart-item-total");
-    remove_btn.classList.add("remove-btn");
-    //Add Value
-    qty_value.id = "qty_value";
-    divCartItemTitle.textContent = item.title;
-    renderPrice(divCartItemPrice, item.price, "price-display--compact");
-    // ses.push(item);
-    qty_btn_pos.textContent = "+";
-    qty_btn_mine.textContent = "-";
-    qty_value.textContent = ' '+item.quantity+' ';
-    renderPrice(
-      divCartItemTotal,
-      update_one_TotalPrice(item.price, qty_value.textContent),
-      "price-display--compact"
-    );
-    remove_btn.textContent = "🗑️";
-    remove_btn.id = item.id;
-    total = total + update_one_TotalPrice(item.price, item.quantity);
-    //Add Event
-    qty_btn_pos.addEventListener("click", () => {
-      qty_value.textContent = parseInt(qty_value.textContent) + 1;
-      persistCartQuantity(item, qty_value.textContent);
-      const user = JSON.parse(localStorage.getItem("user"));
-      if (user) {
-        user.quantity = qty_value.textContent;
-        localStorage.setItem("user", JSON.stringify(user));
-      }
-      renderPrice(
-        divCartItemTotal,
-        update_one_TotalPrice(item.price, qty_value.textContent),
-        "price-display--compact"
-      );
-      const newTotal = updateTotalprice();
-      renderPrice(spanTotal, newTotal, "price-display--total");
-      localStorage.setItem("total", JSON.stringify(newTotal));
+    const row = document.createElement("div");
+    const info = document.createElement("div");
+    const title = document.createElement("div");
+    const price = document.createElement("div");
+    const quantityControls = document.createElement("div");
+    const decrementButton = document.createElement("button");
+    const incrementButton = document.createElement("button");
+    const quantityValue = document.createElement("span");
+    const itemTotal = document.createElement("div");
+    const removeButton = document.createElement("button");
+
+    row.className = "cart-item";
+    info.className = "cart-item-info";
+    title.className = "cart-item-title";
+    price.className = "cart-item-price";
+    quantityControls.className = "cart-item-quantity";
+    decrementButton.className = "qty-btn";
+    incrementButton.className = "qty-btn";
+    quantityValue.className = "qty-value";
+    itemTotal.className = "cart-item-total";
+    removeButton.className = "remove-btn";
+
+    title.textContent = item.title || "محصول";
+    renderPrice(price, item.price, "price-display--compact");
+
+    const quantity = normalizeQuantity(item.quantity);
+    quantityValue.textContent = new Intl.NumberFormat("fa-IR").format(quantity);
+    decrementButton.type = "button";
+    incrementButton.type = "button";
+    removeButton.type = "button";
+    decrementButton.textContent = "-";
+    incrementButton.textContent = "+";
+    removeButton.textContent = "🗑️";
+    renderPrice(itemTotal, calculateItemTotal(item.price, quantity), "price-display--compact");
+
+    decrementButton.addEventListener("click", () => {
+      updateCartItemQuantity(item.id, Math.max(1, quantity - 1));
     });
-    qty_btn_mine.addEventListener("click", () => {
-      const nextQuantity = Math.max(1, parseInt(qty_value.textContent) - 1);
-      qty_value.textContent = nextQuantity;
-      persistCartQuantity(item, nextQuantity);
-      const user = JSON.parse(localStorage.getItem("user"));
-      if (user) {
-        user.quantity = nextQuantity;
-        localStorage.setItem("user", JSON.stringify(user));
-      }
-      renderPrice(
-        divCartItemTotal,
-        update_one_TotalPrice(item.price, nextQuantity),
-        "price-display--compact"
-      );
-      const newTotal = updateTotalprice();
-      renderPrice(spanTotal, newTotal, "price-display--total");
-      localStorage.setItem("total", JSON.stringify(newTotal));
+    incrementButton.addEventListener("click", () => {
+      updateCartItemQuantity(item.id, Math.min(Number.MAX_SAFE_INTEGER, quantity + 1));
+    });
+    removeButton.addEventListener("click", () => {
+      const updatedOrders = readCart().filter((order) => String(order.id) !== String(item.id));
+      writeCart(updatedOrders);
+      renderCartOrder();
     });
 
-    remove_btn.addEventListener("click", () => {
-      const order_fordelete = JSON.parse(localStorage.getItem("order")) || [];
-      var total = JSON.parse(localStorage.getItem("total"));
-      const user = JSON.parse(localStorage.getItem("user"));
-      for (const element of order_fordelete) {
-        if (parseInt(element.id) == parseInt(item.id)) {
-          remove_btn.parentNode.parentNode.removeChild(remove_btn.parentNode);
-          const filteredOrders = order_fordelete.filter((order) => {
-            // چک می‌کنیم که id هر دو طرف (از localStorage و item) یکسان باشند
-            // تبدیل به string برای جلوگیری از مشکلات نوع داده (عدد و رشته)
-            return String(order.id) !== String(item.id);
-          });
-          if (!filteredOrders || filteredOrders.length == 0) {
-            localStorage.removeItem("order");
-            localStorage.removeItem("total");
-            if (user) {
-              user.quantity = 0;
-              localStorage.setItem("user", JSON.stringify(user));
-            }
-            cart_items.innerHTML = "";
-            createCartOrder();
-          } else {
-            console.log(cart_items.children.length);
-            if (user) {
-              user.quantity = cart_items.children.length;
-              localStorage.setItem("user", JSON.stringify(user));
-            }
-            localStorage.setItem("order", JSON.stringify(filteredOrders));
-            //total local fix she
-            total = calculateCartTotal(filteredOrders);
-            localStorage.setItem("total", JSON.stringify(total));
-            cart_items.innerHTML = "";
-            createCartOrder();
-          }
-        }
-      }
-    });
-    //Append Child
-    divCartItemInfo.appendChild(divCartItemTitle);
-    divCartItemInfo.appendChild(divCartItemPrice);
-    divCartItem.appendChild(divCartItemInfo);
-    divCartItemquantity.appendChild(qty_btn_mine);
-    divCartItemquantity.appendChild(qty_value);
-    divCartItemquantity.appendChild(qty_btn_pos);
-    divCartItem.appendChild(divCartItemquantity);
-    divCartItem.appendChild(divCartItemTotal);
-    divCartItem.appendChild(remove_btn);
-    cart_items.appendChild(divCartItem);
+    info.append(title, price);
+    quantityControls.append(decrementButton, quantityValue, incrementButton);
+    row.append(info, quantityControls, itemTotal, removeButton);
+    cartItems.appendChild(row);
   });
-  const cartTotal = calculateCartTotal(orders);
-  renderPrice(spanTotal, cartTotal, "price-display--total");
-  localStorage.setItem("total", JSON.stringify(cartTotal));
-  // sessionStorage.setItem("order", JSON.stringify(ses));
-  //   <div class="cart-item">
-  //     <div class="cart-item-info">
-  //       <div class="cart-item-title">قالب حرفه‌ی وب‌سایت</div>
-  //       <div class="cart-item-price">120,000 تومان</div>
-  //     </div>
-  //     <div class="cart-item-quantity">
-  //       <button class="qty-btn">-</button>
-  //       <span class="qty-value">1</span>
-  //       <button class="qty-btn">+</button>
-  //     </div>
-  //     <div class="cart-item-total">120,000 تومان</div>
-  //     <button class="remove-btn">🗑️</button>
-  //   </div>
-  // console.log(orders);
+
+  const total = calculateCartTotal(orders);
+  localStorage.setItem("total", JSON.stringify(total));
+  renderPrice(totalElement, total, "price-display--total");
+  if (checkoutButton) checkoutButton.disabled = false;
 }
-function update_one_TotalPrice(price, quantity) {
+
+function updateCartItemQuantity(itemId, quantity) {
+  const updatedOrders = readCart().map((item) => {
+    if (String(item.id) !== String(itemId)) return item;
+    return { ...item, quantity };
+  });
+  writeCart(updatedOrders);
+  renderCartOrder();
+}
+
+function normalizeQuantity(value) {
+  const quantity = Number(value);
+  return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1;
+}
+
+function calculateItemTotal(price, quantity) {
   const amount = Number(price);
   const count = Number(quantity);
   if (!Number.isFinite(amount) || !Number.isFinite(count)) return 0;
@@ -167,20 +129,7 @@ function update_one_TotalPrice(price, quantity) {
 
 function calculateCartTotal(orders) {
   return orders.reduce(
-    (total, item) => total + update_one_TotalPrice(item.price, item.quantity),
+    (total, item) => total + calculateItemTotal(item.price, normalizeQuantity(item.quantity)),
     0
   );
-}
-
-function updateTotalprice() {
-  const orders = JSON.parse(localStorage.getItem("order")) || [];
-  return calculateCartTotal(orders);
-}
-
-function persistCartQuantity(item, quantity) {
-  const orders = JSON.parse(localStorage.getItem("order")) || [];
-  const updated = orders.map((order) =>
-    String(order.id) === String(item.id) ? { ...order, quantity: Number(quantity) } : order
-  );
-  localStorage.setItem("order", JSON.stringify(updated));
 }

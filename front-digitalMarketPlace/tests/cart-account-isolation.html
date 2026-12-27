@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cart account isolation integration test</title>
+  </head>
+  <body>
+    <header>
+      <nav data-site-header aria-label="ناوبری اصلی"></nav>
+      <span id="cartCount"></span>
+    </header>
+
+    <main>
+      <div id="productsGrid"></div>
+      <div id="cart-items"></div>
+      <span id="total-price"></span>
+      <button id="checkout-btn" type="button">ادامه پرداخت</button>
+    </main>
+
+    <p id="testOutput" role="status">در حال اجرای آزمون...</p>
+
+    <script>
+      localStorage.clear();
+      localStorage.setItem("user", JSON.stringify({
+        id: 101,
+        name: "حساب اول",
+        email: "first@example.com",
+        role: "user"
+      }));
+      localStorage.setItem("token", JSON.stringify("account-a-token"));
+      localStorage.setItem("order", JSON.stringify([
+        { id: 701, title: "محصول قبلی حساب اول", price: 10000, quantity: 2 }
+      ]));
+    </script>
+
+    <script type="module">
+      import { createProduct } from "../js/cart.js";
+      import { getCurrentCartStorageKey, readCart } from "../js/cart-storage.js";
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+
+      async function waitFor(condition, message) {
+        const deadline = Date.now() + 3000;
+        while (Date.now() < deadline) {
+          if (condition()) return;
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        throw new Error(message);
+      }
+
+      function setAccount(user, token) {
+        if (user) {
+          localStorage.setItem("user", JSON.stringify(user));
+          localStorage.setItem("token", JSON.stringify(token));
+        } else {
+          localStorage.removeItem("user");
+          localStorage.removeItem("token");
+        }
+        window.dispatchEvent(new Event("authStateChanged"));
+      }
+
+      window.addEventListener("load", async () => {
+        const output = document.getElementById("testOutput");
+        try {
+          await waitFor(
+            () => document.querySelector("[data-site-header] .header-cart-count"),
+            "هدر سبد خرید بارگذاری نشد."
+          );
+
+          assert(getCurrentCartStorageKey() === "order_user_101", "سبد حساب اول با کلید مستقل ذخیره نشد.");
+          assert(localStorage.getItem("order") === null, "کلید قدیمی و مشترک سبد خرید پاک نشد.");
+          assert(readCart().length === 1 && readCart()[0].quantity === 2, "سبد قدیمی حساب اول به حساب خودش منتقل نشد.");
+
+          createProduct({
+            id: 701,
+            title: "محصول آزمایشی",
+            description: "آزمون جداسازی حساب‌ها",
+            price: 10000
+          });
+
+          const addButton = document.querySelector("#productsGrid .pay-btn");
+          assert(addButton, "دکمه افزودن محصول برای آزمون وجود ندارد.");
+          addButton.click();
+
+          assert(readCart()[0].quantity === 3, "افزودن محصول به سبد حساب اول انجام نشد.");
+          assert(document.querySelectorAll("#cart-items .cart-item").length === 1, "سبد حساب اول در صفحه سبد نمایش داده نشد.");
+
+          setAccount({
+            id: 202,
+            name: "حساب دوم",
+            email: "second@example.com",
+            role: "user"
+          }, "account-b-token");
+
+          await waitFor(
+            () => document.querySelector("[data-site-header] .header-cart-count").textContent === "۰" &&
+              document.querySelector("#cart-items .cart-empty"),
+            "سبد حساب اول به حساب دوم نشت کرد."
+          );
+
+          assert(getCurrentCartStorageKey() === "order_user_202", "کلید سبد حساب دوم اشتباه است.");
+          assert(readCart().length === 0, "سبد حساب دوم باید در شروع خالی باشد.");
+          assert(JSON.parse(localStorage.getItem("order_user_101"))[0].quantity === 3, "سبد حساب اول پس از ورود حساب دوم تغییر کرد.");
+
+          addButton.click();
+          assert(readCart().length === 1 && readCart()[0].quantity === 1, "محصول به سبد مستقل حساب دوم اضافه نشد.");
+
+          setAccount({
+            id: 101,
+            name: "حساب اول",
+            email: "first@example.com",
+            role: "user"
+          }, "account-a-token");
+
+          await waitFor(
+            () => document.querySelector("[data-site-header] .header-cart-count").textContent === "۳",
+            "پس از بازگشت به حساب اول، شمارنده سبد درست نشد."
+          );
+          assert(readCart()[0].quantity === 3, "سبد حساب اول پس از بازگشت بازیابی نشد.");
+          assert(JSON.parse(localStorage.getItem("order_user_202"))[0].quantity === 1, "سبد حساب دوم هنگام بازگشت به حساب اول تغییر کرد.");
+
+          setAccount(null, null);
+          await waitFor(
+            () => getCurrentCartStorageKey() === "order_guest",
+            "پس از خروج، سبد مهمان فعال نشد."
+          );
+          assert(readCart().length === 0, "سبد حساب کاربری پس از خروج در سبد مهمان نمایش داده شد.");
+
+          addButton.click();
+          assert(readCart().length === 1, "افزودن محصول در سبد مهمان ناموفق بود.");
+
+          setAccount({
+            id: 202,
+            name: "حساب دوم",
+            email: "second@example.com",
+            role: "user"
+          }, "account-b-token");
+          await waitFor(
+            () => readCart().length === 1 && readCart()[0].quantity === 1,
+            "سبد حساب دوم پس از جابه‌جایی از مهمان بازیابی نشد."
+          );
+          assert(JSON.parse(localStorage.getItem("order_guest"))[0].quantity === 1, "سبد مهمان با سبد حساب دوم ادغام ناخواسته شد.");
+
+          document.body.dataset.testResult = "passed";
+          output.textContent = "آزمون جداسازی سبد خرید حساب‌ها و سبد مهمان موفق شد.";
+        } catch (error) {
+          document.body.dataset.testResult = "failed";
+          output.textContent = error.stack || error.message;
+        }
+      }, { once: true });
+    </script>
+
+    <script type="module" src="../js/cartOrder.js"></script>
+    <script type="module" src="../js/site-header.js"></script>
+  </body>
+</html>

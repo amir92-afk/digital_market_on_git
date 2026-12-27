@@ -59,7 +59,7 @@
     <script>
       if (window.location.hash !== "#gateway") {
         localStorage.clear();
-        localStorage.setItem("order", JSON.stringify([
+        localStorage.setItem("order_guest", JSON.stringify([
           { id: 501, title: "فایل آزمایشی", price: 25000, quantity: 2 }
         ]));
         sessionStorage.removeItem("checkoutAuthPaymentStarted");
@@ -126,8 +126,9 @@
             assert(sessionStorage.getItem("checkoutAuthPaymentStarted") === "1", "درخواست پرداخت بعد از ورود ارسال نشد.");
             assert(sessionStorage.getItem("checkoutAuthPaymentRequests") === "1", "درخواست پرداخت دقیقاً یک بار ارسال نشد.");
             assert(Boolean(localStorage.getItem("token")) && Boolean(localStorage.getItem("user")), "نشست کاربر پس از ورود حفظ نشد.");
-            const orders = JSON.parse(localStorage.getItem("order") || "[]");
-            assert(orders.length === 1 && orders[0].quantity === 2, "سبد خرید در جریان ثبت‌نام و ورود حفظ نشد.");
+            const orders = JSON.parse(localStorage.getItem("order_user_42") || "[]");
+            assert(orders.length === 1 && orders[0].quantity === 2, "سبد خرید حساب پس از ورود و انتقال سبد مهمان حفظ نشد.");
+            assert(localStorage.getItem("order_guest") === null, "سبد مهمان پس از انتقال به حساب پاک نشد.");
             document.body.dataset.testResult = "passed";
             output.textContent = "آزمون ثبت‌نام، ورود و بازگشت به پرداخت موفق شد.";
             return;
@@ -161,8 +162,9 @@
             "بعد از ورود موفق مودال بسته نشد یا نشست ذخیره نشد."
           );
           assert(document.querySelector("[data-site-header]").textContent.includes("کاربر آزمایشی"), "هدر بعد از ورود به‌روزرسانی نشد.");
-          const ordersAfterLogin = JSON.parse(localStorage.getItem("order") || "[]");
-          assert(ordersAfterLogin.length === 1 && ordersAfterLogin[0].quantity === 2, "سبد خرید پس از ورود حفظ نشد.");
+          const ordersAfterLogin = JSON.parse(localStorage.getItem("order_user_42") || "[]");
+          assert(ordersAfterLogin.length === 1 && ordersAfterLogin[0].quantity === 2, "سبد خرید پس از ورود به حساب منتقل نشد.");
+          assert(localStorage.getItem("order_guest") === null, "سبد مهمان پس از ورود باقی ماند.");
 
           document.getElementById("finalPayBtn").click();
           await waitFor(() => window.location.hash === "#gateway", "بعد از ورود، کلیک روی پرداخت نهایی به درگاه منتقل نشد.");

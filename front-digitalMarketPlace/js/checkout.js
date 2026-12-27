@@ -1,5 +1,6 @@
 import { authFetch } from "./authFetch.js";
 import { renderPrice, createPriceDisplay } from "./price-format.js";
+import { readCart, mergeGuestCartIntoCurrentUser } from "./cart-storage.js";
 
 let paymentInProgress = false;
 
@@ -7,16 +8,12 @@ document.addEventListener("DOMContentLoaded", () => {
   renderCheckout();
   setupAuthenticationModal();
 
+  window.addEventListener("authStateChanged", renderCheckout);
   document.getElementById("finalPayBtn").addEventListener("click", handleFinalPayment);
 });
 
 function readStoredOrders() {
-  try {
-    const orders = JSON.parse(localStorage.getItem("order") || "[]");
-    return Array.isArray(orders) ? orders : [];
-  } catch {
-    return [];
-  }
+  return readCart();
 }
 
 function readStoredUser() {
@@ -240,6 +237,7 @@ async function submitLogin() {
 
     localStorage.setItem("user", JSON.stringify(data.user));
     localStorage.setItem("token", JSON.stringify(data.token));
+    mergeGuestCartIntoCurrentUser();
     passwordInput.value = "";
     closeAuthenticationModal();
     window.dispatchEvent(new Event("authStateChanged"));

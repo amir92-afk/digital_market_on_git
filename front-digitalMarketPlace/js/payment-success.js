@@ -1,5 +1,6 @@
 import { authFetch } from "./authFetch.js";
 import { renderPrice } from "./price-format.js";
+import { clearCart } from "./cart-storage.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
   const state = document.getElementById("paymentState");
@@ -67,20 +68,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 function clearPurchasedCart() {
-  localStorage.removeItem("order");
-  localStorage.removeItem("total");
-
-  const storedUser = localStorage.getItem("user");
-  if (!storedUser) return;
-
-  try {
-    const user = JSON.parse(storedUser);
-    if (!user || typeof user !== "object" || Array.isArray(user)) return;
-    user.quantity = 0;
-    localStorage.setItem("user", JSON.stringify(user));
-  } catch {
-    return;
-  }
+  clearCart();
 }
 
 function startRedirectCountdown() {

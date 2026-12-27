@@ -101,7 +101,7 @@
           assert(addButton, "دکمه افزودن به سبد خرید برای مهمان وجود ندارد.");
           addButton.click();
 
-          const orders = JSON.parse(localStorage.getItem("order") || "[]");
+          const orders = JSON.parse(localStorage.getItem("order_guest") || "[]");
           assert(
             orders.length === 1 && orders[0].quantity === 1,
             "محصول برای کاربر مهمان به سبد خرید اضافه نشد."

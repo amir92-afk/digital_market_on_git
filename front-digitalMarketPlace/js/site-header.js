@@ -1,22 +1,11 @@
+import { getCartQuantity } from "./cart-storage.js";
+
 function readStoredUser() {
   try {
     const user = JSON.parse(localStorage.getItem("user") || "null");
     return user && typeof user === "object" && !Array.isArray(user) ? user : null;
   } catch {
     return null;
-  }
-}
-
-function getCartQuantity() {
-  try {
-    const orders = JSON.parse(localStorage.getItem("order") || "[]");
-    if (!Array.isArray(orders)) return 0;
-    return orders.reduce((total, item) => {
-      const quantity = Number(item && item.quantity);
-      return total + (Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1);
-    }, 0);
-  } catch {
-    return 0;
   }
 }
 
@@ -31,6 +20,7 @@ function createHeaderLink(label, href, variant = "neutral") {
 function logoutAndReturnHome() {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
+  window.dispatchEvent(new Event("authStateChanged"));
   window.location.replace("index.html");
 }
 
@@ -89,12 +79,16 @@ function renderSiteHeader() {
 
 function refreshHeaderCartCount() {
   const count = document.querySelector("[data-site-header] .header-cart-count");
-  if (count) {
-    count.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
-  }
+  if (count) count.textContent = new Intl.NumberFormat("fa-IR").format(getCartQuantity());
 }
 
 document.addEventListener("DOMContentLoaded", renderSiteHeader);
 window.addEventListener("authStateChanged", renderSiteHeader);
 window.addEventListener("cartUpdated", refreshHeaderCartCount);
-window.addEventListener("storage", refreshHeaderCartCount);
+window.addEventListener("storage", (event) => {
+  if (event.key === "user" || event.key === "token" || event.key === null) {
+    renderSiteHeader();
+  } else if (typeof event.key === "string" && event.key.startsWith("order_")) {
+    refreshHeaderCartCount();
+  }
+});

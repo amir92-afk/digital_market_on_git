@@ -60,3 +60,7 @@ jobs:
           "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/checkout-auth.html > /tmp/checkout-auth-test.html
           grep -q 'data-test-result="passed"' /tmp/checkout-auth-test.html
           grep 'آزمون ثبت‌نام، ورود و بازگشت به پرداخت موفق شد' /tmp/checkout-auth-test.html
+
+          "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/cart-account-isolation.html > /tmp/cart-account-isolation-test.html
+          grep -q 'data-test-result="passed"' /tmp/cart-account-isolation-test.html
+          grep 'آزمون جداسازی سبد خرید حساب‌ها و سبد مهمان موفق شد' /tmp/cart-account-isolation-test.html

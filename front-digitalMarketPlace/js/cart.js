@@ -1,5 +1,6 @@
 import { authFetch } from "./authFetch.js";
 import { renderPrice } from "./price-format.js";
+import { addCartItem, getCartQuantity } from "./cart-storage.js";
 let pendingProductDeletion = null;
 let productDeletionInProgress = false;
 
@@ -188,27 +189,7 @@ export function createProduct(data) {
     openProductDeleteModal(data);
   });
   buttonBuy.addEventListener("click", () => {
-    // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
-    let orders = [];
-    try {
-      const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
-      orders = Array.isArray(storedOrders) ? storedOrders : [];
-    } catch {
-      orders = [];
-    }
-
-    const existingIndex = orders.findIndex(
-      (item) => String(item.id) === String(data.id)
-    );
-
-    if (existingIndex !== -1) {
-      const currentQuantity = Number(orders[existingIndex].quantity) || 1;
-      orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
-    } else {
-      orders.push({ ...data, quantity: 1 });
-    }
-
-    localStorage.setItem("order", JSON.stringify(orders));
+    addCartItem(data);
     updateCartCount();
   });
   // Append Child
@@ -272,27 +253,7 @@ export function createProductAdmin(data) {
     openProductDeleteModal(data);
   });
   buttonBuy.addEventListener("click", () => {
-    // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
-    let orders = [];
-    try {
-      const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
-      orders = Array.isArray(storedOrders) ? storedOrders : [];
-    } catch {
-      orders = [];
-    }
-
-    const existingIndex = orders.findIndex(
-      (item) => String(item.id) === String(data.id)
-    );
-
-    if (existingIndex !== -1) {
-      const currentQuantity = Number(orders[existingIndex].quantity) || 1;
-      orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
-    } else {
-      orders.push({ ...data, quantity: 1 });
-    }
-
-    localStorage.setItem("order", JSON.stringify(orders));
+    addCartItem(data);
     updateCartCount();
   });
   // Append Child
@@ -311,29 +272,9 @@ export function createProductAdmin(data) {
   productsGrid.appendChild(divproductsGrid);
 }
 export function updateCartCount() {
-  let orders = [];
-
-  try {
-    const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
-    orders = Array.isArray(storedOrders) ? storedOrders : [];
-  } catch {
-    orders = [];
-  }
-
-  const quantity = orders.reduce((total, item) => {
-    const itemQuantity = Number(item && item.quantity);
-    return total + (
-      Number.isSafeInteger(itemQuantity) && itemQuantity > 0
-        ? itemQuantity
-        : 1
-    );
-  }, 0);
-
+  const quantity = getCartQuantity();
   const count = document.getElementById("cartCount");
-  if (count) {
-    count.textContent = new Intl.NumberFormat("fa-IR").format(quantity);
-  }
-
+  if (count) count.textContent = new Intl.NumberFormat("fa-IR").format(quantity);
   window.dispatchEvent(new Event("cartUpdated"));
   return quantity;
 }
