@@ -715,6 +715,7 @@ function hmrAccept(bundle /*: ParcelRequire */ , id /*: string */ ) {
 
 },{}],"nSrL8":[function(require,module,exports,__globalThis) {
 var _authFetchJs = require("./authFetch.js");
+var _cartJs = require("./cart.js");
 var _priceFormatJs = require("./price-format.js");
 //inside newProduct.html
 const productForm = document.getElementById("productForm");
@@ -1018,45 +1019,34 @@ function createReviewAdmin(Reviews) {
         reviewsList.appendChild(div_review_item);
     });
 }
-function updateCartCount() {
-    const currentUser = JSON.parse(localStorage.getItem("user"));
-    currentUser.quantity = parseInt(currentUser.quantity) + 1;
-    const user = {
-        ...currentUser,
-        quantity: currentUser.quantity
-    };
-    localStorage.setItem("user", JSON.stringify(user));
-}
 function addToCart() {
     const urlparams = new URLSearchParams(window.location.search);
     const product_id = urlparams.get("id");
     (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/product/${product_id}`).then((res)=>res.json()).then((data)=>{
         fixorder(data);
-        updateCartCount();
+        (0, _cartJs.updateCartCount)();
     });
 }
 function fixorder(data) {
-    // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
-    let orders = JSON.parse(localStorage.getItem("order")) || [];
-    let quantity = 0;
-    // 2. فرض کنید data همان محصولی است که می‌خواهید اضافه کنید
-    //    (در کد خودتان حتماً باید data را داشته باشید)
-    //    مثال: const data = { id: 5, title: "product", price: 10000 };
-    // 3. بررسی وجود محصول با id یکسان
-    const existingIndex = orders.findIndex((item)=>item.id === data.id);
-    if (existingIndex !== -1) // اگر موجود بود: quantity را یک واحد افزایش بده
-    orders[existingIndex].quantity += 1;
-    else {
-        // اگر جدید بود: quantity اولیه 1 را به آن اضافه کن
-        data.quantity = 1;
-        orders.push(data);
+    let orders = [];
+    try {
+        const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+        orders = Array.isArray(storedOrders) ? storedOrders : [];
+    } catch  {
+        orders = [];
     }
-    // 4. ذخیره مجدد در localStorage
+    const existingIndex = orders.findIndex((item)=>String(item.id) === String(data.id));
+    if (existingIndex !== -1) {
+        const currentQuantity = Number(orders[existingIndex].quantity) || 1;
+        orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
+    } else orders.push({
+        ...data,
+        quantity: 1
+    });
     localStorage.setItem("order", JSON.stringify(orders));
-    window.dispatchEvent(new Event("cartUpdated"));
 }
 
-},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {
+},{"./authFetch.js":"4DFrK","./cart.js":"dK1xm","./price-format.js":"2vwQY"}],"4DFrK":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "authFetch", ()=>authFetch);
@@ -1188,7 +1178,291 @@ exports.export = function(dest, destName, get) {
     });
 };
 
-},{}],"2vwQY":[function(require,module,exports,__globalThis) {
+},{}],"dK1xm":[function(require,module,exports,__globalThis) {
+var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
+parcelHelpers.defineInteropFlag(exports);
+parcelHelpers.export(exports, "createProduct", ()=>createProduct);
+parcelHelpers.export(exports, "createProductAdmin", ()=>createProductAdmin);
+parcelHelpers.export(exports, "updateCartCount", ()=>updateCartCount);
+var _authFetchJs = require("./authFetch.js");
+var _priceFormatJs = require("./price-format.js");
+let pendingProductDeletion = null;
+let productDeletionInProgress = false;
+function ensureProductDeleteModal() {
+    const modal = document.getElementById("productDeleteModal");
+    if (!modal || typeof modal.showModal !== "function") return null;
+    if (modal.dataset.eventsBound !== "true") {
+        const closeButton = modal.querySelector(".modal-close");
+        const cancelButton = document.getElementById("productDeleteModalCancel");
+        const confirmButton = document.getElementById("productDeleteModalConfirm");
+        closeButton.addEventListener("click", closeProductDeleteModal);
+        cancelButton.addEventListener("click", closeProductDeleteModal);
+        confirmButton.addEventListener("click", confirmProductDeletion);
+        modal.addEventListener("click", (event)=>{
+            if (event.target === modal && !productDeletionInProgress) closeProductDeleteModal();
+        });
+        modal.addEventListener("cancel", (event)=>{
+            if (productDeletionInProgress) event.preventDefault();
+        });
+        modal.addEventListener("close", ()=>{
+            if (!productDeletionInProgress) pendingProductDeletion = null;
+        });
+        modal.dataset.eventsBound = "true";
+    }
+    return modal;
+}
+function openProductDeleteModal(product) {
+    const modal = ensureProductDeleteModal();
+    if (!modal) {
+        alert("\u067E\u0646\u062C\u0631\u0647 \u062A\u0623\u06CC\u06CC\u062F \u062D\u0630\u0641 \u062F\u0631 \u0627\u06CC\u0646 \u0635\u0641\u062D\u0647 \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A. \u0635\u0641\u062D\u0647 \u0631\u0627 \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u06A9\u0646\u06CC\u062F.");
+        return;
+    }
+    pendingProductDeletion = product;
+    productDeletionInProgress = false;
+    document.getElementById("productDeleteModalName").textContent = product.title;
+    document.getElementById("productDeleteModalError").textContent = "";
+    const confirmButton = document.getElementById("productDeleteModalConfirm");
+    const cancelButton = document.getElementById("productDeleteModalCancel");
+    const closeButton = modal.querySelector(".modal-close");
+    confirmButton.disabled = false;
+    confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    cancelButton.disabled = false;
+    closeButton.disabled = false;
+    if (!modal.open) modal.showModal();
+}
+function closeProductDeleteModal() {
+    if (productDeletionInProgress) return;
+    const modal = document.getElementById("productDeleteModal");
+    pendingProductDeletion = null;
+    if (modal?.open) modal.close();
+}
+async function confirmProductDeletion() {
+    if (!pendingProductDeletion || productDeletionInProgress) return;
+    productDeletionInProgress = true;
+    const productId = pendingProductDeletion.id;
+    const confirmButton = document.getElementById("productDeleteModalConfirm");
+    const cancelButton = document.getElementById("productDeleteModalCancel");
+    const closeButton = document.querySelector("#productDeleteModal .modal-close");
+    const error = document.getElementById("productDeleteModalError");
+    confirmButton.disabled = true;
+    cancelButton.disabled = true;
+    closeButton.disabled = true;
+    confirmButton.textContent = "\u062F\u0631 \u062D\u0627\u0644 \u062D\u0630\u0641...";
+    error.textContent = "";
+    try {
+        const response = await (0, _authFetchJs.authFetch)(`http://127.0.0.1:8080/product/delete-product/${encodeURIComponent(productId)}`, {
+            method: "DELETE"
+        });
+        const result = await response.json().catch(()=>({}));
+        if (!response.ok || result.message !== "ok") throw new Error(result.message || "\u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F. \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.");
+        productDeletionInProgress = false;
+        pendingProductDeletion = null;
+        const modal = document.getElementById("productDeleteModal");
+        if (modal?.open) modal.close();
+        await refreshHomepageProducts();
+    } catch (deleteError) {
+        error.textContent = deleteError.message || "\u062E\u0637\u0627\u06CC\u06CC \u0647\u0646\u06AF\u0627\u0645 \u062D\u0630\u0641 \u0645\u062D\u0635\u0648\u0644 \u0631\u062E \u062F\u0627\u062F.";
+        productDeletionInProgress = false;
+        confirmButton.disabled = false;
+        cancelButton.disabled = false;
+        closeButton.disabled = false;
+        confirmButton.textContent = "\u0628\u0644\u0647\u060C \u062D\u0630\u0641 \u0634\u0648\u062F";
+    }
+}
+async function refreshHomepageProducts() {
+    const productsGrid = document.getElementById("productsGrid");
+    if (!productsGrid) return;
+    try {
+        const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
+            method: "GET"
+        });
+        if (!response.ok) throw new Error("\u062F\u0631\u06CC\u0627\u0641\u062A \u062F\u0648\u0628\u0627\u0631\u0647 \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F.");
+        const products = await response.json();
+        productsGrid.innerHTML = "";
+        const currentUser = JSON.parse(localStorage.getItem("user"));
+        products.forEach((product)=>{
+            if (currentUser?.role === "admin") createProductAdmin(product);
+            else createProduct(product);
+        });
+    } catch (error) {
+        console.error("\u062E\u0637\u0627 \u062F\u0631 \u0628\u0647\u200C\u0631\u0648\u0632\u0631\u0633\u0627\u0646\u06CC \u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A:", error);
+    }
+}
+function createProduct(data) {
+    const productsGrid = document.getElementById("productsGrid");
+    const loading = productsGrid.querySelector(".loading");
+    if (loading) loading.remove();
+    //create Element
+    const divproductsGrid = document.createElement("div");
+    const product_card = document.createElement("div");
+    const product_price = document.createElement("div");
+    const h3 = document.createElement("h3");
+    const p = document.createElement("p");
+    const buttonDetail = document.createElement("button");
+    const buttonEdit = document.createElement("button");
+    const buttonDelete = document.createElement("button");
+    const buttonBuy = document.createElement("button");
+    // Add Id
+    divproductsGrid.id = "productsGridd";
+    buttonBuy.id = "buttonBuy";
+    // Add Class
+    buttonDetail.classList.add("buy-btn");
+    buttonBuy.classList.add("pay-btn");
+    buttonBuy.style.padding = "8px";
+    buttonBuy.style.fontSize = "15px";
+    buttonEdit.classList.add("edit-btn");
+    buttonDelete.classList.add("delete-btn");
+    divproductsGrid.classList.add("products-grid");
+    product_card.classList.add("product-card");
+    product_price.classList.add("product-price");
+    h3.classList.add("product-title");
+    p.classList.add("product-description");
+    // Add Value
+    h3.textContent = data.title;
+    p.textContent = data.description;
+    (0, _priceFormatJs.renderPrice)(product_price, data.price, "price-display--card");
+    buttonDetail.textContent = "\u062C\u0632\u0650\u06CC\u06CC\u0627\u062A";
+    buttonBuy.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0633\u0628\u062F\u062E\u0631\u06CC\u062F";
+    buttonEdit.textContent = "\u0648\u06CC\u0631\u0627\u06CC\u0634";
+    buttonDelete.textContent = "\u062D\u0630\u0641";
+    buttonDelete.type = "button";
+    //Add Event
+    buttonDetail.addEventListener("click", ()=>{
+        window.location.href = `product.html?id=${data.id}`;
+    });
+    buttonEdit.addEventListener("click", ()=>{
+        window.location.href = `edit-product.html?id=${data.id}`;
+    });
+    buttonDelete.addEventListener("click", ()=>{
+        openProductDeleteModal(data);
+    });
+    buttonBuy.addEventListener("click", ()=>{
+        // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
+        let orders = [];
+        try {
+            const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+            orders = Array.isArray(storedOrders) ? storedOrders : [];
+        } catch  {
+            orders = [];
+        }
+        const existingIndex = orders.findIndex((item)=>String(item.id) === String(data.id));
+        if (existingIndex !== -1) {
+            const currentQuantity = Number(orders[existingIndex].quantity) || 1;
+            orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
+        } else orders.push({
+            ...data,
+            quantity: 1
+        });
+        localStorage.setItem("order", JSON.stringify(orders));
+        updateCartCount();
+    });
+    // Append Child
+    product_card.appendChild(h3);
+    product_card.appendChild(p);
+    product_card.appendChild(product_price);
+    product_card.appendChild(buttonDetail);
+    product_card.appendChild(buttonBuy);
+    divproductsGrid.appendChild(product_card);
+    productsGrid.appendChild(divproductsGrid);
+}
+function createProductAdmin(data) {
+    const productsGrid = document.getElementById("productsGrid");
+    const loading = productsGrid.querySelector(".loading");
+    if (loading) loading.remove();
+    //create Element
+    const divproductsGrid = document.createElement("div");
+    const product_card = document.createElement("div");
+    const product_price = document.createElement("div");
+    const h3 = document.createElement("h3");
+    const p = document.createElement("p");
+    const buttonDetail = document.createElement("button");
+    const buttonEdit = document.createElement("button");
+    const buttonDelete = document.createElement("button");
+    const buttonBuy = document.createElement("button");
+    // Add Id
+    divproductsGrid.id = "productsGridd";
+    buttonBuy.id = "buttonBuy";
+    // Add Class
+    buttonDetail.classList.add("buy-btn");
+    buttonBuy.classList.add("pay-btn");
+    buttonBuy.style.padding = "8px";
+    buttonBuy.style.fontSize = "15px";
+    buttonEdit.classList.add("edit-btn");
+    buttonDelete.classList.add("delete-btn");
+    divproductsGrid.classList.add("products-grid");
+    product_card.classList.add("product-card");
+    product_price.classList.add("product-price");
+    h3.classList.add("product-title");
+    p.classList.add("product-description");
+    // Add Value
+    h3.textContent = data.title;
+    p.textContent = data.description;
+    (0, _priceFormatJs.renderPrice)(product_price, data.price, "price-display--card");
+    buttonDetail.textContent = "\u062C\u0632\u0650\u06CC\u06CC\u0627\u062A";
+    buttonBuy.textContent = "\u0627\u0641\u0632\u0648\u062F\u0646 \u0628\u0647 \u0633\u0628\u062F\u062E\u0631\u06CC\u062F";
+    buttonEdit.textContent = "\u0648\u06CC\u0631\u0627\u06CC\u0634";
+    buttonDelete.textContent = "\u062D\u0630\u0641";
+    buttonDelete.type = "button";
+    //Add Event
+    buttonDetail.addEventListener("click", ()=>{
+        window.location.href = `product.html?id=${data.id}`;
+    });
+    buttonEdit.addEventListener("click", ()=>{
+        window.location.href = `edit-product.html?id=${data.id}`;
+    });
+    buttonDelete.addEventListener("click", ()=>{
+        openProductDeleteModal(data);
+    });
+    buttonBuy.addEventListener("click", ()=>{
+        // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
+        let orders = [];
+        try {
+            const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+            orders = Array.isArray(storedOrders) ? storedOrders : [];
+        } catch  {
+            orders = [];
+        }
+        const existingIndex = orders.findIndex((item)=>String(item.id) === String(data.id));
+        if (existingIndex !== -1) {
+            const currentQuantity = Number(orders[existingIndex].quantity) || 1;
+            orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
+        } else orders.push({
+            ...data,
+            quantity: 1
+        });
+        localStorage.setItem("order", JSON.stringify(orders));
+        updateCartCount();
+    });
+    // Append Child
+    product_card.appendChild(h3);
+    product_card.appendChild(p);
+    product_card.appendChild(product_price);
+    product_card.appendChild(buttonDetail);
+    product_card.appendChild(buttonBuy);
+    product_card.appendChild(buttonEdit);
+    product_card.appendChild(buttonDelete);
+    divproductsGrid.appendChild(product_card);
+    productsGrid.appendChild(divproductsGrid);
+}
+function updateCartCount() {
+    let orders = [];
+    try {
+        const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+        orders = Array.isArray(storedOrders) ? storedOrders : [];
+    } catch  {
+        orders = [];
+    }
+    const quantity = orders.reduce((total, item)=>{
+        const itemQuantity = Number(item && item.quantity);
+        return total + (Number.isSafeInteger(itemQuantity) && itemQuantity > 0 ? itemQuantity : 1);
+    }, 0);
+    const count = document.getElementById("cartCount");
+    if (count) count.textContent = new Intl.NumberFormat("fa-IR").format(quantity);
+    window.dispatchEvent(new Event("cartUpdated"));
+    return quantity;
+}
+
+},{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY","@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"2vwQY":[function(require,module,exports,__globalThis) {
 var parcelHelpers = require("@parcel/transformer-js/src/esmodule-helpers.js");
 parcelHelpers.defineInteropFlag(exports);
 parcelHelpers.export(exports, "toPriceDigits", ()=>toPriceDigits);

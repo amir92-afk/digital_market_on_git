@@ -2668,4 +2668,51 @@ header .header-buttons > .header-cart-link .header-cart-count {
 .seller-sale-price .price-display {
   margin: 0;
 }
+
+.catalog-state {
+  color: #4b5563;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  flex-direction: column;
+  grid-column: 1 / -1;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  min-height: 190px;
+  padding: 28px 20px;
+  line-height: 1.9;
+  display: flex;
+}
+
+.catalog-state--loading {
+  color: #6b7280;
+}
+
+.catalog-state--error {
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.catalog-retry-btn {
+  color: #fff;
+  min-height: 42px;
+  font: inherit;
+  cursor: pointer;
+  background: #2563eb;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 22px;
+  font-weight: 700;
+}
+
+.catalog-retry-btn:hover {
+  background: #1d4ed8;
+}
+
+.catalog-retry-btn:focus-visible {
+  outline-offset: 3px;
+  outline: 3px solid #93c5fd;
+}
 /*# sourceMappingURL=admin-product.78cc32dd.css.map */

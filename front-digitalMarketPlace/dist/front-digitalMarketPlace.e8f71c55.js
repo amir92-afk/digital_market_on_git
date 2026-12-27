@@ -790,9 +790,7 @@ document.addEventListener("DOMContentLoaded", ()=>{
     loginBtn.addEventListener("click", ()=>{
         login();
     });
-    logoutBtn.addEventListener("click", (e)=>{
-        document.getElementById("productsGrid").innerHTML = "";
-        (0, _servicesJs.checkLoading)();
+    logoutBtn.addEventListener("click", ()=>{
         logOut();
     });
     cartBtn.addEventListener("click", ()=>{
@@ -831,23 +829,76 @@ function updateHeaderAuthState(user) {
     if (isLoggedIn) (0, _servicesJs.checkRoleforCreateproduct)(user);
     else document.getElementById("newProduct").classList.add("hidden");
 }
-function main() {
-    const currentUser = JSON.parse(localStorage.getItem("user") || "null");
-    updateHeaderAuthState(currentUser);
-    if (currentUser && localStorage.getItem("token")) (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
-        method: "GET"
-    }).then((res)=>{
-        if (!res.ok) throw new Error("\u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F");
-        return res.json();
-    }).then((data)=>{
-        if (Array.isArray(data)) data.forEach((element)=>{
-            if (currentUser.role === "admin") (0, _cartJs.createProductAdmin)(element);
-            else (0, _cartJs.createProduct)(element);
+let catalogLoadSequence = 0;
+function renderCatalogState(message, type = "empty", retry = false) {
+    const productsGrid = document.getElementById("productsGrid");
+    if (!productsGrid) return;
+    const state = document.createElement("section");
+    state.className = `catalog-state catalog-state--${type}`;
+    state.setAttribute("role", type === "error" ? "alert" : "status");
+    const text = document.createElement("p");
+    text.textContent = message;
+    state.appendChild(text);
+    if (retry) {
+        const retryButton = document.createElement("button");
+        retryButton.type = "button";
+        retryButton.className = "catalog-retry-btn";
+        retryButton.textContent = "\u062A\u0644\u0627\u0634 \u062F\u0648\u0628\u0627\u0631\u0647";
+        retryButton.addEventListener("click", ()=>{
+            let currentUser = null;
+            try {
+                currentUser = JSON.parse(localStorage.getItem("user") || "null");
+            } catch  {
+                currentUser = null;
+            }
+            loadProducts(currentUser);
         });
-        else (0, _servicesJs.checkLoading)();
-    }).catch(()=>{
-        (0, _servicesJs.checkLoading)();
-    });
+        state.appendChild(retryButton);
+    }
+    productsGrid.replaceChildren(state);
+}
+async function loadProducts(user) {
+    const productsGrid = document.getElementById("productsGrid");
+    if (!productsGrid) return;
+    const requestId = ++catalogLoadSequence;
+    productsGrid.setAttribute("aria-busy", "true");
+    renderCatalogState("\u062F\u0631 \u062D\u0627\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0645\u062D\u0635\u0648\u0644\u0627\u062A...", "loading");
+    try {
+        const response = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
+            method: "GET"
+        });
+        if (!response.ok) throw new Error("\u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F.");
+        const products = await response.json();
+        if (requestId !== catalogLoadSequence) return;
+        if (!Array.isArray(products)) throw new Error("\u067E\u0627\u0633\u062E \u0633\u0631\u0648\u0631 \u0628\u0631\u0627\u06CC \u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+        const availableProducts = products.filter((product)=>product && typeof product === "object");
+        productsGrid.replaceChildren();
+        if (availableProducts.length === 0) {
+            renderCatalogState("\u062F\u0631 \u062D\u0627\u0644 \u062D\u0627\u0636\u0631 \u0645\u062D\u0635\u0648\u0644 \u0641\u0639\u0627\u0644\u06CC \u0628\u0631\u0627\u06CC \u0646\u0645\u0627\u06CC\u0634 \u0648\u062C\u0648\u062F \u0646\u062F\u0627\u0631\u062F.", "empty");
+            return;
+        }
+        availableProducts.forEach((product)=>{
+            if (user && user.role === "admin") (0, _cartJs.createProductAdmin)(product);
+            else (0, _cartJs.createProduct)(product);
+        });
+    } catch (error) {
+        if (requestId === catalogLoadSequence) {
+            console.error("\u062E\u0637\u0627 \u062F\u0631 \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0647\u0631\u0633\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A:", error);
+            renderCatalogState("\u062F\u0631\u06CC\u0627\u0641\u062A \u0645\u062D\u0635\u0648\u0644\u0627\u062A \u0628\u0627 \u0645\u0634\u06A9\u0644 \u0645\u0648\u0627\u062C\u0647 \u0634\u062F. \u0627\u062A\u0635\u0627\u0644 \u0627\u06CC\u0646\u062A\u0631\u0646\u062A \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u0648 \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.", "error", true);
+        }
+    } finally{
+        if (requestId === catalogLoadSequence) productsGrid.setAttribute("aria-busy", "false");
+    }
+}
+function main() {
+    let currentUser = null;
+    try {
+        currentUser = JSON.parse(localStorage.getItem("user") || "null");
+    } catch  {
+        currentUser = null;
+    }
+    updateHeaderAuthState(currentUser);
+    loadProducts(currentUser);
 }
 function setFieldError(inputId, errorId, message) {
     const input = document.getElementById(inputId);
@@ -970,25 +1021,14 @@ function login() {
         localStorage.setItem("user", JSON.stringify(data.user));
         localStorage.setItem("token", JSON.stringify(data.token));
         updateHeaderAuthState(data.user);
-        try {
-            const productsResponse = await (0, _authFetchJs.authFetch)("http://127.0.0.1:8080/product/products", {
-                method: "GET"
-            });
-            const products = await productsResponse.json();
-            document.getElementById("productsGrid").innerHTML = "";
-            products.forEach((product)=>{
-                if (data.user.role !== "admin") (0, _cartJs.createProduct)(product);
-                else (0, _cartJs.createProductAdmin)(product);
-            });
-        } catch (error) {
-            (0, _servicesJs.checkLoading)();
-        }
+        await loadProducts(data.user);
     };
 }
 function logOut() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     updateHeaderAuthState(null);
+    loadProducts(null);
 }
 function passDashboard() {
     if (window.orderIds) window.location.href = `dashboard.html?orderIds=${window.orderIds}`;
@@ -1135,7 +1175,6 @@ parcelHelpers.export(exports, "createProductAdmin", ()=>createProductAdmin);
 parcelHelpers.export(exports, "updateCartCount", ()=>updateCartCount);
 var _authFetchJs = require("./authFetch.js");
 var _priceFormatJs = require("./price-format.js");
-const user = JSON.parse(localStorage.getItem("user"));
 let pendingProductDeletion = null;
 let productDeletionInProgress = false;
 function ensureProductDeleteModal() {
@@ -1288,21 +1327,21 @@ function createProduct(data) {
     });
     buttonBuy.addEventListener("click", ()=>{
         // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
-        let orders = JSON.parse(localStorage.getItem("order")) || [];
-        let quantity = 0;
-        // 2. فرض کنید data همان محصولی است که می‌خواهید اضافه کنید
-        //    (در کد خودتان حتماً باید data را داشته باشید)
-        //    مثال: const data = { id: 5, title: "product", price: 10000 };
-        // 3. بررسی وجود محصول با id یکسان
-        const existingIndex = orders.findIndex((item)=>item.id === data.id);
-        if (existingIndex !== -1) // اگر موجود بود: quantity را یک واحد افزایش بده
-        orders[existingIndex].quantity += 1;
-        else {
-            // اگر جدید بود: quantity اولیه 1 را به آن اضافه کن
-            data.quantity = 1;
-            orders.push(data);
+        let orders = [];
+        try {
+            const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+            orders = Array.isArray(storedOrders) ? storedOrders : [];
+        } catch  {
+            orders = [];
         }
-        // 4. ذخیره مجدد در localStorage
+        const existingIndex = orders.findIndex((item)=>String(item.id) === String(data.id));
+        if (existingIndex !== -1) {
+            const currentQuantity = Number(orders[existingIndex].quantity) || 1;
+            orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
+        } else orders.push({
+            ...data,
+            quantity: 1
+        });
         localStorage.setItem("order", JSON.stringify(orders));
         updateCartCount();
     });
@@ -1365,21 +1404,21 @@ function createProductAdmin(data) {
     });
     buttonBuy.addEventListener("click", ()=>{
         // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
-        let orders = JSON.parse(localStorage.getItem("order")) || [];
-        let quantity = 0;
-        // 2. فرض کنید data همان محصولی است که می‌خواهید اضافه کنید
-        //    (در کد خودتان حتماً باید data را داشته باشید)
-        //    مثال: const data = { id: 5, title: "product", price: 10000 };
-        // 3. بررسی وجود محصول با id یکسان
-        const existingIndex = orders.findIndex((item)=>item.id === data.id);
-        if (existingIndex !== -1) // اگر موجود بود: quantity را یک واحد افزایش بده
-        orders[existingIndex].quantity += 1;
-        else {
-            // اگر جدید بود: quantity اولیه 1 را به آن اضافه کن
-            data.quantity = 1;
-            orders.push(data);
+        let orders = [];
+        try {
+            const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+            orders = Array.isArray(storedOrders) ? storedOrders : [];
+        } catch  {
+            orders = [];
         }
-        // 4. ذخیره مجدد در localStorage
+        const existingIndex = orders.findIndex((item)=>String(item.id) === String(data.id));
+        if (existingIndex !== -1) {
+            const currentQuantity = Number(orders[existingIndex].quantity) || 1;
+            orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
+        } else orders.push({
+            ...data,
+            quantity: 1
+        });
         localStorage.setItem("order", JSON.stringify(orders));
         updateCartCount();
     });
@@ -1395,14 +1434,21 @@ function createProductAdmin(data) {
     productsGrid.appendChild(divproductsGrid);
 }
 function updateCartCount() {
+    let orders = [];
+    try {
+        const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+        orders = Array.isArray(storedOrders) ? storedOrders : [];
+    } catch  {
+        orders = [];
+    }
+    const quantity = orders.reduce((total, item)=>{
+        const itemQuantity = Number(item && item.quantity);
+        return total + (Number.isSafeInteger(itemQuantity) && itemQuantity > 0 ? itemQuantity : 1);
+    }, 0);
     const count = document.getElementById("cartCount");
-    count.textContent = parseInt(count.textContent) + 1;
-    const u = JSON.parse(localStorage.getItem("user"));
-    const user = {
-        ...u,
-        quantity: count.textContent
-    };
-    localStorage.setItem("user", JSON.stringify(user));
+    if (count) count.textContent = new Intl.NumberFormat("fa-IR").format(quantity);
+    window.dispatchEvent(new Event("cartUpdated"));
+    return quantity;
 }
 
 },{"./authFetch.js":"4DFrK","./price-format.js":"2vwQY","@parcel/transformer-js/src/esmodule-helpers.js":"jnFvT"}],"2vwQY":[function(require,module,exports,__globalThis) {

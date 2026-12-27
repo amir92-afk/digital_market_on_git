@@ -1,5 +1,6 @@
 <!DOCTYPE html><html dir="rtl" lang="fa"><head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>دیجی‌فایل</title>
     <link rel="stylesheet" href="/admin-product.78cc32dd.css">
   </head>
@@ -34,8 +35,8 @@
       </select>
     </div>
 
-    <main class="container" id="productsGrid">
-      <!-- <div class="loading">در حال بارگذاری...</div> -->
+    <main class="container" id="productsGrid" aria-live="polite" aria-busy="true">
+      <div class="loading" role="status">در حال بارگذاری محصولات...</div>
     </main>
 
     <div id="loginModal" class="modal hidden">
