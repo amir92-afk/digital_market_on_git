@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Guest catalog integration test</title>
+  </head>
+  <body>
+    <header>
+      <button id="loginBtn" type="button">ورود</button>
+      <button id="registerBtn" type="button">ثبت‌نام</button>
+      <button id="logoutBtnnnn" type="button" class="hidden">خروج</button>
+      <a id="dashboard" href="#" class="hidden">داشبورد</a>
+      <a id="ticket" href="#" class="hidden">تیکت‌ها</a>
+      <a id="newProduct" href="#" class="hidden">افزودن محصول</a>
+      <button id="cartBtn" type="button">سبد خرید <span id="cartCount">۰</span></button>
+    </header>
+
+    <main id="productsGrid" aria-live="polite" aria-busy="true"></main>
+
+    <div id="loginModal" class="hidden">
+      <input id="loginEmail" type="email" />
+      <input id="loginPass" type="password" />
+      <small id="loginPassError"></small>
+      <button id="doLogin" type="button"></button>
+      <button id="closeLogin" type="button"></button>
+    </div>
+
+    <div id="registerModal" class="hidden">
+      <input id="regName" />
+      <input id="regEmail" type="email" />
+      <input id="regPass" type="password" />
+      <small id="regPassError"></small>
+      <button id="doRegister" type="button"></button>
+      <button id="closeReg" type="button"></button>
+    </div>
+
+    <p id="testOutput" role="status">در حال اجرای آزمون...</p>
+
+    <script>
+      localStorage.clear();
+
+      window.fetch = async (input, init = {}) => {
+        const url = typeof input === "string" ? input : input.url;
+        const method = String(init.method || "GET").toUpperCase();
+
+        if (method === "GET" && url.endsWith("/product/products")) {
+          return new Response(
+            JSON.stringify([
+              {
+                id: 246810,
+                title: "محصول آزمایشی مهمان",
+                description: "محصول برای آزمون نمایش عمومی فروشگاه",
+                price: 125000,
+                status: "active"
+              }
+            ]),
+            {
+              status: 200,
+              headers: { "Content-Type": "application/json" }
+            }
+          );
+        }
+
+        throw new Error("درخواست پیش‌بینی‌نشده در آزمون: " + method + " " + url);
+      };
+
+      function assert(condition, message) {
+        if (!condition) throw new Error(message);
+      }
+
+      async function waitFor(condition, message) {
+        const deadline = Date.now() + 3000;
+        while (Date.now() < deadline) {
+          if (condition()) return;
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        throw new Error(message);
+      }
+
+      window.addEventListener("load", async () => {
+        const output = document.getElementById("testOutput");
+        try {
+          await waitFor(
+            () => document.querySelector("#productsGrid .product-card"),
+            "محصول عمومی برای کاربر مهمان نمایش داده نشد."
+          );
+
+          assert(
+            !localStorage.getItem("token") && !localStorage.getItem("user"),
+            "آزمون در وضعیت مهمان اجرا نشد."
+          );
+
+          const productCard = document.querySelector("#productsGrid .product-card");
+          assert(
+            productCard.querySelector(".product-title")?.textContent === "محصول آزمایشی مهمان",
+            "عنوان محصول در کارت مهمان درست نمایش داده نشد."
+          );
+
+          const addButton = productCard.querySelector(".pay-btn");
+          assert(addButton, "دکمه افزودن به سبد خرید برای مهمان وجود ندارد.");
+          addButton.click();
+
+          const orders = JSON.parse(localStorage.getItem("order") || "[]");
+          assert(
+            orders.length === 1 && orders[0].quantity === 1,
+            "محصول برای کاربر مهمان به سبد خرید اضافه نشد."
+          );
+          assert(
+            document.getElementById("cartCount").textContent === "۱",
+            "شمارنده سبد خرید مهمان به‌درستی به‌روزرسانی نشد."
+          );
+
+          document.body.dataset.testResult = "passed";
+          output.textContent = "آزمون نمایش فروشگاه برای مهمان و افزودن به سبد خرید موفق شد.";
+        } catch (error) {
+          document.body.dataset.testResult = "failed";
+          output.textContent = error.stack || error.message;
+        }
+      }, { once: true });
+    </script>
+
+    <script type="module" src="../js/api.js"></script>
+  </body>
+</html>

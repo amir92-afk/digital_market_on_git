@@ -1,6 +1,6 @@
 import { authFetch } from "./authFetch.js";
 import { createProduct, createProductAdmin } from "./cart.js";
-import { checkLoading, checkRoleforCreateproduct } from "./Services.js";
+import { checkRoleforCreateproduct } from "./Services.js";
 document.addEventListener("DOMContentLoaded", () => {
   if (document.getElementById("productsGrid").children.length == 0) {
     const productsGrid = document.getElementById("productsGrid");
@@ -82,9 +82,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loginBtn.addEventListener("click", () => {
     login();
   });
-  logoutBtn.addEventListener("click", (e) => {
-    document.getElementById("productsGrid").innerHTML = "";
-    checkLoading();
+  logoutBtn.addEventListener("click", () => {
     logOut();
   });
   cartBtn.addEventListener("click", () => {
@@ -135,32 +133,107 @@ function updateHeaderAuthState(user) {
   }
 }
 
-function main() {
-  const currentUser = JSON.parse(localStorage.getItem("user") || "null");
-  updateHeaderAuthState(currentUser);
-  if (currentUser && localStorage.getItem("token")) {
-    authFetch("http://127.0.0.1:8080/product/products", { method: "GET" })
-      .then((res) => {
-        if (!res.ok) throw new Error("دریافت محصولات ناموفق بود");
-        return res.json();
-      })
-      .then((data) => {
-        if (Array.isArray(data)) {
-          data.forEach((element) => {
-            if (currentUser.role === "admin") {
-              createProductAdmin(element);
-            } else {
-              createProduct(element);
-            }
-          });
-        } else {
-          checkLoading();
-        }
-      })
-      .catch(() => {
-        checkLoading();
-      });
+let catalogLoadSequence = 0;
+
+function renderCatalogState(message, type = "empty", retry = false) {
+  const productsGrid = document.getElementById("productsGrid");
+  if (!productsGrid) return;
+
+  const state = document.createElement("section");
+  state.className = `catalog-state catalog-state--${type}`;
+  state.setAttribute("role", type === "error" ? "alert" : "status");
+
+  const text = document.createElement("p");
+  text.textContent = message;
+  state.appendChild(text);
+
+  if (retry) {
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.className = "catalog-retry-btn";
+    retryButton.textContent = "تلاش دوباره";
+    retryButton.addEventListener("click", () => {
+      let currentUser = null;
+      try {
+        currentUser = JSON.parse(localStorage.getItem("user") || "null");
+      } catch {
+        currentUser = null;
+      }
+      loadProducts(currentUser);
+    });
+    state.appendChild(retryButton);
   }
+
+  productsGrid.replaceChildren(state);
+}
+
+async function loadProducts(user) {
+  const productsGrid = document.getElementById("productsGrid");
+  if (!productsGrid) return;
+
+  const requestId = ++catalogLoadSequence;
+  productsGrid.setAttribute("aria-busy", "true");
+  renderCatalogState("در حال بارگذاری محصولات...", "loading");
+
+  try {
+    const response = await authFetch("http://127.0.0.1:8080/product/products", {
+      method: "GET",
+    });
+
+    if (!response.ok) {
+      throw new Error("دریافت محصولات ناموفق بود.");
+    }
+
+    const products = await response.json();
+    if (requestId !== catalogLoadSequence) return;
+    if (!Array.isArray(products)) {
+      throw new Error("پاسخ سرور برای فهرست محصولات معتبر نیست.");
+    }
+
+    const availableProducts = products.filter(
+      (product) => product && typeof product === "object"
+    );
+
+    productsGrid.replaceChildren();
+
+    if (availableProducts.length === 0) {
+      renderCatalogState("در حال حاضر محصول فعالی برای نمایش وجود ندارد.", "empty");
+      return;
+    }
+
+    availableProducts.forEach((product) => {
+      if (user && user.role === "admin") {
+        createProductAdmin(product);
+      } else {
+        createProduct(product);
+      }
+    });
+  } catch (error) {
+    if (requestId === catalogLoadSequence) {
+      console.error("خطا در دریافت فهرست محصولات:", error);
+      renderCatalogState(
+        "دریافت محصولات با مشکل مواجه شد. اتصال اینترنت را بررسی و دوباره تلاش کنید.",
+        "error",
+        true
+      );
+    }
+  } finally {
+    if (requestId === catalogLoadSequence) {
+      productsGrid.setAttribute("aria-busy", "false");
+    }
+  }
+}
+
+function main() {
+  let currentUser = null;
+  try {
+    currentUser = JSON.parse(localStorage.getItem("user") || "null");
+  } catch {
+    currentUser = null;
+  }
+
+  updateHeaderAuthState(currentUser);
+  loadProducts(currentUser);
 }
 function setFieldError(inputId, errorId, message) {
   const input = document.getElementById(inputId);
@@ -306,29 +379,14 @@ function login() {
     localStorage.setItem("token", JSON.stringify(data.token));
     updateHeaderAuthState(data.user);
 
-    try {
-      const productsResponse = await authFetch("http://127.0.0.1:8080/product/products", {
-        method: "GET",
-      });
-      const products = await productsResponse.json();
-      document.getElementById("productsGrid").innerHTML = "";
-
-      products.forEach((product) => {
-        if (data.user.role !== "admin") {
-          createProduct(product);
-        } else {
-          createProductAdmin(product);
-        }
-      });
-    } catch (error) {
-      checkLoading();
-    }
+    await loadProducts(data.user);
   };
 }
 function logOut() {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
   updateHeaderAuthState(null);
+  loadProducts(null);
 }
 function passDashboard() {
   if (window.orderIds) {

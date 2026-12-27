@@ -52,3 +52,7 @@ jobs:
           "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/product-delete-dialog.html > /tmp/product-delete-dialog-test.html
           grep -q 'data-test-result="passed"' /tmp/product-delete-dialog-test.html
           grep 'همه آزمون‌های مودال حذف محصول موفق شدند' /tmp/product-delete-dialog-test.html
+
+          "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/guest-catalog.html > /tmp/guest-catalog-test.html
+          grep -q 'data-test-result="passed"' /tmp/guest-catalog-test.html
+          grep 'آزمون نمایش فروشگاه برای مهمان و افزودن به سبد خرید موفق شد' /tmp/guest-catalog-test.html

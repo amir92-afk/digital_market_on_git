@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch.js";
+import { updateCartCount } from "./cart.js";
 import { renderPrice, formatPriceInput, toPriceDigits } from "./price-format.js";
 //inside newProduct.html
 const productForm = document.getElementById("productForm");
@@ -336,12 +337,6 @@ function createReviewAdmin(Reviews) {
     reviewsList.appendChild(div_review_item);
   });
 }
-function updateCartCount() {
-  const currentUser = JSON.parse(localStorage.getItem("user"));
-  currentUser.quantity = parseInt(currentUser.quantity) + 1;
-  const user = { ...currentUser, quantity: currentUser.quantity };
-  localStorage.setItem("user", JSON.stringify(user));
-}
 function addToCart() {
   const urlparams = new URLSearchParams(window.location.search);
   const product_id = urlparams.get("id");
@@ -353,27 +348,25 @@ function addToCart() {
     });
 }
 function fixorder(data) {
-  // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
-  let orders = JSON.parse(localStorage.getItem("order")) || [];
-  let quantity = 0;
-  // 2. فرض کنید data همان محصولی است که می‌خواهید اضافه کنید
-  //    (در کد خودتان حتماً باید data را داشته باشید)
-  //    مثال: const data = { id: 5, title: "product", price: 10000 };
+  let orders = [];
 
-  // 3. بررسی وجود محصول با id یکسان
-  const existingIndex = orders.findIndex((item) => item.id === data.id);
-
-  if (existingIndex !== -1) {
-    // اگر موجود بود: quantity را یک واحد افزایش بده
-    orders[existingIndex].quantity += 1;
-    // quantity += 1;
-  } else {
-    // اگر جدید بود: quantity اولیه 1 را به آن اضافه کن
-    data.quantity = 1;
-    orders.push(data);
+  try {
+    const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+    orders = Array.isArray(storedOrders) ? storedOrders : [];
+  } catch {
+    orders = [];
   }
 
-  // 4. ذخیره مجدد در localStorage
+  const existingIndex = orders.findIndex(
+    (item) => String(item.id) === String(data.id)
+  );
+
+  if (existingIndex !== -1) {
+    const currentQuantity = Number(orders[existingIndex].quantity) || 1;
+    orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
+  } else {
+    orders.push({ ...data, quantity: 1 });
+  }
+
   localStorage.setItem("order", JSON.stringify(orders));
-  window.dispatchEvent(new Event("cartUpdated"));
 }

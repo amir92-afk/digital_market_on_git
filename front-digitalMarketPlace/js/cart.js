@@ -1,7 +1,5 @@
 import { authFetch } from "./authFetch.js";
 import { renderPrice } from "./price-format.js";
-const user = JSON.parse(localStorage.getItem("user"));
-
 let pendingProductDeletion = null;
 let productDeletionInProgress = false;
 
@@ -191,28 +189,26 @@ export function createProduct(data) {
   });
   buttonBuy.addEventListener("click", () => {
     // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
-    let orders = JSON.parse(localStorage.getItem("order")) || [];
-    let quantity = 0;
-    // 2. فرض کنید data همان محصولی است که می‌خواهید اضافه کنید
-    //    (در کد خودتان حتماً باید data را داشته باشید)
-    //    مثال: const data = { id: 5, title: "product", price: 10000 };
-
-    // 3. بررسی وجود محصول با id یکسان
-    const existingIndex = orders.findIndex((item) => item.id === data.id);
-
-    if (existingIndex !== -1) {
-      // اگر موجود بود: quantity را یک واحد افزایش بده
-      orders[existingIndex].quantity += 1;
-      // quantity += 1;
-    } else {
-      // اگر جدید بود: quantity اولیه 1 را به آن اضافه کن
-      data.quantity = 1;
-      orders.push(data);
+    let orders = [];
+    try {
+      const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+      orders = Array.isArray(storedOrders) ? storedOrders : [];
+    } catch {
+      orders = [];
     }
 
-    // 4. ذخیره مجدد در localStorage
-    localStorage.setItem("order", JSON.stringify(orders));
+    const existingIndex = orders.findIndex(
+      (item) => String(item.id) === String(data.id)
+    );
 
+    if (existingIndex !== -1) {
+      const currentQuantity = Number(orders[existingIndex].quantity) || 1;
+      orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
+    } else {
+      orders.push({ ...data, quantity: 1 });
+    }
+
+    localStorage.setItem("order", JSON.stringify(orders));
     updateCartCount();
   });
   // Append Child
@@ -277,28 +273,26 @@ export function createProductAdmin(data) {
   });
   buttonBuy.addEventListener("click", () => {
     // 1. دریافت لیست فعلی سفارش‌ها (اگر خالی بود آرایه خالی)
-    let orders = JSON.parse(localStorage.getItem("order")) || [];
-    let quantity = 0;
-    // 2. فرض کنید data همان محصولی است که می‌خواهید اضافه کنید
-    //    (در کد خودتان حتماً باید data را داشته باشید)
-    //    مثال: const data = { id: 5, title: "product", price: 10000 };
-
-    // 3. بررسی وجود محصول با id یکسان
-    const existingIndex = orders.findIndex((item) => item.id === data.id);
-
-    if (existingIndex !== -1) {
-      // اگر موجود بود: quantity را یک واحد افزایش بده
-      orders[existingIndex].quantity += 1;
-      // quantity += 1;
-    } else {
-      // اگر جدید بود: quantity اولیه 1 را به آن اضافه کن
-      data.quantity = 1;
-      orders.push(data);
+    let orders = [];
+    try {
+      const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+      orders = Array.isArray(storedOrders) ? storedOrders : [];
+    } catch {
+      orders = [];
     }
 
-    // 4. ذخیره مجدد در localStorage
-    localStorage.setItem("order", JSON.stringify(orders));
+    const existingIndex = orders.findIndex(
+      (item) => String(item.id) === String(data.id)
+    );
 
+    if (existingIndex !== -1) {
+      const currentQuantity = Number(orders[existingIndex].quantity) || 1;
+      orders[existingIndex].quantity = Math.max(1, currentQuantity) + 1;
+    } else {
+      orders.push({ ...data, quantity: 1 });
+    }
+
+    localStorage.setItem("order", JSON.stringify(orders));
     updateCartCount();
   });
   // Append Child
@@ -317,9 +311,29 @@ export function createProductAdmin(data) {
   productsGrid.appendChild(divproductsGrid);
 }
 export function updateCartCount() {
+  let orders = [];
+
+  try {
+    const storedOrders = JSON.parse(localStorage.getItem("order") || "[]");
+    orders = Array.isArray(storedOrders) ? storedOrders : [];
+  } catch {
+    orders = [];
+  }
+
+  const quantity = orders.reduce((total, item) => {
+    const itemQuantity = Number(item && item.quantity);
+    return total + (
+      Number.isSafeInteger(itemQuantity) && itemQuantity > 0
+        ? itemQuantity
+        : 1
+    );
+  }, 0);
+
   const count = document.getElementById("cartCount");
-  count.textContent = parseInt(count.textContent) + 1;
-  const u = JSON.parse(localStorage.getItem("user"));
-  const user = { ...u, quantity: count.textContent };
-  localStorage.setItem("user", JSON.stringify(user));
+  if (count) {
+    count.textContent = new Intl.NumberFormat("fa-IR").format(quantity);
+  }
+
+  window.dispatchEvent(new Event("cartUpdated"));
+  return quantity;
 }
