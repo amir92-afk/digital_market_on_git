@@ -34,7 +34,7 @@ function logoutAndReturnHome() {
   window.location.replace("index.html");
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+function renderSiteHeader() {
   const actions = document.querySelector("[data-site-header]");
   const user = readStoredUser();
   const isLoggedIn = Boolean(user && localStorage.getItem("token"));
@@ -90,4 +90,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (dashboardLogout) {
     dashboardLogout.addEventListener("click", logoutAndReturnHome);
   }
-});
+
+}
+
+document.addEventListener("DOMContentLoaded", renderSiteHeader);
+window.addEventListener("authStateChanged", renderSiteHeader);
