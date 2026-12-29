@@ -30,8 +30,21 @@ jobs:
           done < <(find front-digitalMarketPlace -type d -name node_modules -prune -o -type f -name '*.js' -print0)
       - name: Install frontend dependencies
         run: npm ci --prefix front-digitalMarketPlace
-      - name: Build every frontend page with Parcel
+      - name: Build the single-entry SPA frontend with Parcel
         run: npm run build --prefix front-digitalMarketPlace
+      - name: Verify SPA build output
+        shell: bash
+        run: |
+          test -s front-digitalMarketPlace/dist/index.html
+          test -s front-digitalMarketPlace/dist/views/index.html
+          test -s front-digitalMarketPlace/dist/views/product.html
+          test -s front-digitalMarketPlace/dist/_redirects
+          unexpected_pages=$(find front-digitalMarketPlace/dist -maxdepth 1 -type f -name '*.html' ! -name 'index.html' -print)
+          if [ -n "$unexpected_pages" ]; then
+            echo "Unexpected standalone HTML entry points found in dist:"
+            echo "$unexpected_pages"
+            exit 1
+          fi
       - name: Set up headless Chrome
         uses: browser-actions/setup-chrome@v1
         id: setup-chrome

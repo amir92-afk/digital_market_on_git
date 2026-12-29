@@ -1,26 +1,32 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { updateCartCount } from "./cart.js";
 import { addCartItem, writeCart } from "./cart-storage.js";
 import { renderPrice, formatPriceInput, toPriceDigits } from "./price-format.js";
-//inside newProduct.html
-const productForm = document.getElementById("productForm");
-const priceInput = document.getElementById("price");
+onPageReady("newProduct", () => {
+  const productForm = document.getElementById("productForm");
+  const priceInput = document.getElementById("price");
+  if (!productForm || !priceInput) return;
 
-if (priceInput) {
   priceInput.addEventListener("input", () => {
     formatPriceInput(priceInput);
     priceInput.setCustomValidity("");
   });
-}
 
-if (productForm) {
-  productForm.addEventListener("submit", (e) => {
-    e.preventDefault();
+  productForm.addEventListener("submit", (event) => {
+    event.preventDefault();
     newProduct();
   });
+
   function newProduct() {
-    const user = JSON.parse(localStorage.getItem("user"));
-    const title = document.getElementById("title").value;
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    if (!user || !user.id) {
+      alert("برای افزودن محصول ابتدا وارد حساب کاربری شوید.");
+      window.spaNavigate("index.html#login");
+      return;
+    }
+
+    const title = document.getElementById("title").value.trim();
     const price = toPriceDigits(priceInput.value);
     const numericPrice = Number(price);
 
@@ -29,35 +35,38 @@ if (productForm) {
       priceInput.reportValidity();
       return;
     }
-    const category = document.getElementById("category").value;
-    const description = document.getElementById("description").value;
-    const sellerid = user.id;
 
+    const category = document.getElementById("category").value;
+    const description = document.getElementById("description").value.trim();
     const formData = new FormData();
     formData.append("title", title);
     formData.append("price", price);
     formData.append("category", category);
     formData.append("description", description);
-    formData.append("sellerid", sellerid);
-    formData.append("file", document.getElementById("file").files[0]);
+    formData.append("sellerid", user.id);
+
+    const selectedFile = document.getElementById("file").files[0];
+    if (selectedFile) formData.append("file", selectedFile);
 
     authFetch("http://127.0.0.1:8080/product/add-product", {
       method: "POST",
       body: formData,
     })
-      .then((res) => {
-        return res.json();
-      })
-      .then((data) => {
-        if (data.message === "ok") {
-          window.location.href = "/";
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.message !== "ok") {
+          throw new Error(data.error || data.message || "ثبت محصول انجام نشد.");
         }
+        window.spaNavigate("index.html");
+      })
+      .catch((error) => {
+        alert(error.message || "ثبت محصول انجام نشد. دوباره تلاش کنید.");
       });
   }
-}
+});
 //inside product.html
-document.addEventListener("DOMContentLoaded", function () {
-  productDetail();
+onPageReady("product", function () {
+  if (!document.getElementById("productDetail")) return;
   // document.getElementById("buyNowBtn").addEventListener("click", () => {
   //   productDetail();
   // });
@@ -66,6 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const similarbtn = document.getElementById("similarbtn");
   const addToCartBtn = document.getElementById("addToCartBtn");
   if (!reviewbtn || !detailbtn || !similarbtn || !addToCartBtn) return;
+  productDetail();
   detailbtn.addEventListener("click", () => {
     detailbtn.classList.add("active");
     reviewbtn.classList.remove("active");
@@ -120,7 +130,7 @@ function buyNow() {
         const order = [{ id: data.id, title: data.title, price: data.price, quantity: 1 }];
         writeCart(order);
         localStorage.setItem("total", JSON.stringify(data.price));
-        window.location.href = "checkout.html";
+        if (window.spaNavigate) window.spaNavigate("checkout.html"); else window.location.href = "checkout.html";
       });
   }
 }

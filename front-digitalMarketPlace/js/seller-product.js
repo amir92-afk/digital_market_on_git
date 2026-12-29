@@ -1,9 +1,10 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { renderPrice, createPriceDisplay } from "./price-format.js";
 
 let pendingDeleteProductId = null;
 let sellerDeleteInProgress = false;
-document.addEventListener("DOMContentLoaded", () => {
+onPageReady("seller-product", () => {
   const btn_sales = document.getElementById("sales");
   const btn_wallet = document.getElementById("wallet");
   const btn_products = document.getElementById("products");
@@ -78,7 +79,7 @@ function createProductSeller(products) {
     deleteButton.type = "button";
 
     editButton.addEventListener("click", () => {
-      window.location.href = `edit-product.html?id=${encodeURIComponent(product.id)}&seller=true`;
+      if (window.spaNavigate) window.spaNavigate(`edit-product.html?id=${encodeURIComponent(product.id)}&seller=true`); else window.location.href = `edit-product.html?id=${encodeURIComponent(product.id)}&seller=true`;
     });
 
     deleteButton.addEventListener("click", () => {

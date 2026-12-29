@@ -2952,3 +2952,28 @@ header .header-buttons > .header-cart-link .header-cart-count {
     padding: 22px 18px;
   }
 }
+
+
+/* SPA shell */
+.app-content {
+  min-height: 60vh;
+  padding-top: 24px;
+  padding-bottom: 48px;
+}
+.spa-page-view {
+  min-width: 0;
+}
+.spa-error {
+  text-align: center;
+  padding-top: 64px;
+  padding-bottom: 64px;
+}
+.spa-error p {
+  margin: 16px 0;
+}
+#app-content[aria-busy="true"] {
+  cursor: progress;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+}

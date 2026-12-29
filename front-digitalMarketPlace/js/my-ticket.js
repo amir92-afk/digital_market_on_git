@@ -1,5 +1,6 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
-document.addEventListener("DOMContentLoaded", () => {
+onPageReady("my-ticket", () => {
   getTickets();
 });
 

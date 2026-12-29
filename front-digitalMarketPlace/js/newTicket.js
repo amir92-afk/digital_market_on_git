@@ -1,5 +1,6 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
-document.addEventListener("DOMContentLoaded", () => {
+onPageReady("newTicket", () => {
   const form = document.getElementById("ticketForm");
   form.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -24,7 +25,7 @@ function newTicket() {
     .then((res) => res.json())
     .then((data) => {
       if (data.message === "ok") {
-        window.location.href = "my-ticket.html";
+        if (window.spaNavigate) window.spaNavigate("my-ticket.html"); else window.location.href = "my-ticket.html";
       }
     });
 }

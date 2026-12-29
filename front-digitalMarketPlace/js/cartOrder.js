@@ -1,7 +1,8 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { readCart, writeCart } from "./cart-storage.js";
 import { renderPrice } from "./price-format.js";
 
-document.addEventListener("DOMContentLoaded", () => {
+onPageReady("cartOrder", () => {
   renderCartOrder();
 
   const checkoutButton = document.getElementById("checkout-btn");
@@ -10,20 +11,23 @@ document.addEventListener("DOMContentLoaded", () => {
     if (orders.length === 0) return;
     const total = calculateCartTotal(orders);
     localStorage.setItem("total", JSON.stringify(total));
-    window.location.href = "checkout.html";
+    if (window.spaNavigate) window.spaNavigate("checkout.html"); else window.location.href = "checkout.html";
   });
 
-  window.addEventListener("authStateChanged", renderCartOrder);
-  window.addEventListener("storage", (event) => {
-    if (
-      event.key === "user" ||
-      event.key === "token" ||
-      event.key === null ||
-      (typeof event.key === "string" && event.key.startsWith("order_"))
-    ) {
-      renderCartOrder();
-    }
-  });
+  if (!window.__cartOrderGlobalListenersBound) {
+    window.addEventListener("authStateChanged", renderCartOrder);
+    window.addEventListener("storage", (event) => {
+      if (
+        event.key === "user" ||
+        event.key === "token" ||
+        event.key === null ||
+        (typeof event.key === "string" && event.key.startsWith("order_"))
+      ) {
+        renderCartOrder();
+      }
+    });
+    window.__cartOrderGlobalListenersBound = true;
+  }
 });
 
 function renderCartOrder() {

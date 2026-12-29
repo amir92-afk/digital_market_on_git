@@ -1,7 +1,7 @@
 {
   "scripts": {
-    "dev": "parcel --no-cache *.html",
-    "build": "parcel build --no-cache *.html"
+    "dev": "parcel index.html --host 0.0.0.0 --port 1234",
+    "build": "parcel build index.html --dist-dir dist --public-url /"
   },
   "dependencies": {
     "parcel": "^2.16.4"

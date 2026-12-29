@@ -1,6 +1,7 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { renderPrice } from "./price-format.js";
-document.addEventListener("DOMContentLoaded", () => {
+onPageReady("dashboard", () => {
   const urlparams = new URLSearchParams(window.location.search);
   const btn_products = document.getElementById("products");
   const orderIds = urlparams.get("orderIds");
@@ -31,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
       })
         .then((res) => res.json())
         .then((data) => {
-          window.location.href = "seller-product.html";
+          if (window.spaNavigate) window.spaNavigate("seller-product.html"); else window.location.href = "seller-product.html";
           // document
           //   .getElementById("dashboard-products")
           //   .classList.remove("hidden");
@@ -52,7 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return res.json();
         })
         .then((data) => {
-          window.location.href = "admin-product.html";
+          if (window.spaNavigate) window.spaNavigate("admin-product.html"); else window.location.href = "admin-product.html";
           // createProductAdmin(data);
         });
     }
@@ -177,7 +178,7 @@ function createProductSeller(products) {
     span.textContent = product.status;
     //Add event
     button.addEventListener("click", () => {
-      window.location.href = `product.html?id=${product.id}`;
+      if (window.spaNavigate) window.spaNavigate(`product.html?id=${product.id}`); else window.location.href = `product.html?id=${product.id}`;
     });
     //Append Child
     div.appendChild(h3);

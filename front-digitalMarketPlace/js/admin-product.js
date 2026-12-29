@@ -1,9 +1,10 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { createPriceDisplay } from "./price-format.js";
 
 let pendingDeleteProduct = null;
 let adminDeleteInProgress = false;
-document.addEventListener("DOMContentLoaded", () => {
+onPageReady("admin-product", () => {
   setupDeleteModal();
   const pending_btn = document.getElementById("pending-btn");
   const all_product_btn = document.getElementById("all-product");
@@ -212,7 +213,7 @@ function createAllProducts(products) {
       inactive(prodId);
     });
     btn_edit.addEventListener("click", () => {
-      window.location.href = `edit-product.html?id=${product.id}`;
+      if (window.spaNavigate) window.spaNavigate(`edit-product.html?id=${product.id}`); else window.location.href = `edit-product.html?id=${product.id}`;
     });
     btn_delete.addEventListener("click", () => {
       openDeleteModal(product);

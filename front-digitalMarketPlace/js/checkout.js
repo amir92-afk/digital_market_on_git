@@ -1,14 +1,18 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { renderPrice, createPriceDisplay } from "./price-format.js";
 import { readCart, mergeGuestCartIntoCurrentUser } from "./cart-storage.js";
 
 let paymentInProgress = false;
 
-document.addEventListener("DOMContentLoaded", () => {
+onPageReady("checkout", () => {
   renderCheckout();
   setupAuthenticationModal();
 
-  window.addEventListener("authStateChanged", renderCheckout);
+  if (!window.__checkoutGlobalListenerBound) {
+    window.addEventListener("authStateChanged", renderCheckout);
+    window.__checkoutGlobalListenerBound = true;
+  }
   document.getElementById("finalPayBtn").addEventListener("click", handleFinalPayment);
 });
 

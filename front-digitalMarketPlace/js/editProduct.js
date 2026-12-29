@@ -1,17 +1,20 @@
+import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { formatPriceInput, toPriceDigits } from "./price-format.js";
 
-const editForm = document.getElementById("editForm");
-const priceInput = document.getElementById("price");
+let editForm = null;
+let priceInput = null;
 
-if (priceInput) {
+onPageReady("edit-product", () => {
+  editForm = document.getElementById("editForm");
+  priceInput = document.getElementById("price");
+  if (!editForm || !priceInput) return;
+
   priceInput.addEventListener("input", () => {
     formatPriceInput(priceInput);
     priceInput.setCustomValidity("");
   });
-}
 
-document.addEventListener("DOMContentLoaded", () => {
   getEditProduct();
 
   editForm.addEventListener("submit", (event) => {
@@ -38,7 +41,7 @@ async function getEditProduct() {
   const productId = urlParams.get("id");
 
   if (!productId) {
-    window.location.href = "/";
+    if (window.spaNavigate) window.spaNavigate("/"); else window.location.href = "/";
     return;
   }
 
@@ -100,7 +103,7 @@ async function postEditProduct(isSeller, price) {
     const data = await response.json();
 
     if (response.ok && data.message === "ok") {
-      window.location.href = "/";
+      if (window.spaNavigate) window.spaNavigate("/"); else window.location.href = "/";
       return;
     }
 
