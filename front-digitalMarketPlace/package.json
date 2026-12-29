@@ -1,7 +1,7 @@
 {
   "scripts": {
     "dev": "parcel index.html --host 0.0.0.0 --port 1234",
-    "build": "parcel build index.html --dist-dir dist --public-url /"
+    "build": "parcel build index.html --dist-dir dist --public-url / && mkdir -p dist/views && cp -R public/views/. dist/views/"
   },
   "dependencies": {
     "parcel": "^2.16.4"

@@ -35,11 +35,22 @@ jobs:
       - name: Verify SPA build output
         shell: bash
         run: |
-          test -s front-digitalMarketPlace/dist/index.html
-          test -s front-digitalMarketPlace/dist/views/index.html
-          test -s front-digitalMarketPlace/dist/views/product.html
-          test -s front-digitalMarketPlace/netlify.toml
-          test -s front-digitalMarketPlace/vercel.json
+          required_files=(
+            "front-digitalMarketPlace/dist/index.html"
+            "front-digitalMarketPlace/dist/views/index.html"
+            "front-digitalMarketPlace/dist/views/product.html"
+            "front-digitalMarketPlace/netlify.toml"
+            "front-digitalMarketPlace/vercel.json"
+          )
+          for file in "${required_files[@]}"; do
+            if [ ! -s "$file" ]; then
+              echo "Missing required SPA output/configuration: $file"
+              echo "Generated dist files:"
+              find front-digitalMarketPlace/dist -maxdepth 3 -type f -print | sort
+              exit 1
+            fi
+          done
+
           unexpected_pages=$(find front-digitalMarketPlace/dist -maxdepth 1 -type f -name '*.html' ! -name 'index.html' -print)
           if [ -n "$unexpected_pages" ]; then
             echo "Unexpected standalone HTML entry points found in dist:"
