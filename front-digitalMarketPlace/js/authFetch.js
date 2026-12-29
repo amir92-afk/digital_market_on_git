@@ -46,26 +46,16 @@ function lockActionButton(button) {
 }
 
 export async function authFetch(input, init = {}) {
-  const apiBaseUrl = String(
-    window.APP_CONFIG?.apiBaseUrl || "http://127.0.0.1:8080"
-  );
-  const normalizedApiBaseUrl = apiBaseUrl.endsWith("/")
-    ? apiBaseUrl.replace(/\/$/, "")
-    : apiBaseUrl;
-  const localApiOrigin = "http://127.0.0.1:8080";
-  const requestInput = typeof input === "string" && input.startsWith(localApiOrigin)
-    ? normalizedApiBaseUrl + input.slice(localApiOrigin.length)
-    : input;
-  const isRequest = typeof Request !== "undefined" && requestInput instanceof Request;
-  const headers = new Headers(init.headers || (isRequest ? requestInput.headers : undefined));
+  const isRequest = typeof Request !== "undefined" && input instanceof Request;
+  const headers = new Headers(init.headers || (isRequest ? input.headers : undefined));
   let token = localStorage.getItem("token");
   if (token) {
     try { token = JSON.parse(token); } catch (_) {}
     if (typeof token === "string" && token) headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const method = String(init.method || (isRequest ? requestInput.method : "GET")).toUpperCase();
-  const url = typeof requestInput === "string" ? requestInput : requestInput.url;
+  const method = String(init.method || (isRequest ? input.method : "GET")).toUpperCase();
+  const url = typeof input === "string" ? input : input.url;
   const body = init.body;
   const signature = JSON.stringify([method, url, getRequestBodySignature(body)]);
   const existing = inFlightRequests.get(signature);
@@ -85,7 +75,7 @@ export async function authFetch(input, init = {}) {
   }
 
   const releaseButton = lockActionButton(getActionButton());
-  const request = fetch(requestInput, { ...init, method, headers })
+  const request = fetch(input, { ...init, method, headers })
     .finally(() => {
       releaseButton();
       inFlightRequests.delete(signature);

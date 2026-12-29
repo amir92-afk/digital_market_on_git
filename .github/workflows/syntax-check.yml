@@ -30,33 +30,8 @@ jobs:
           done < <(find front-digitalMarketPlace -type d -name node_modules -prune -o -type f -name '*.js' -print0)
       - name: Install frontend dependencies
         run: npm ci --prefix front-digitalMarketPlace
-      - name: Build the single-entry SPA frontend with Parcel
+      - name: Build every frontend page with Parcel
         run: npm run build --prefix front-digitalMarketPlace
-      - name: Verify SPA build output
-        shell: bash
-        run: |
-          required_files=(
-            "front-digitalMarketPlace/dist/index.html"
-            "front-digitalMarketPlace/dist/views/index.html"
-            "front-digitalMarketPlace/dist/views/product.html"
-            "front-digitalMarketPlace/netlify.toml"
-            "front-digitalMarketPlace/vercel.json"
-          )
-          for file in "${required_files[@]}"; do
-            if [ ! -s "$file" ]; then
-              echo "Missing required SPA output/configuration: $file"
-              echo "Generated dist files:"
-              find front-digitalMarketPlace/dist -maxdepth 3 -type f -print | sort
-              exit 1
-            fi
-          done
-
-          unexpected_pages=$(find front-digitalMarketPlace/dist -maxdepth 1 -type f -name '*.html' ! -name 'index.html' -print)
-          if [ -n "$unexpected_pages" ]; then
-            echo "Unexpected standalone HTML entry points found in dist:"
-            echo "$unexpected_pages"
-            exit 1
-          fi
       - name: Set up headless Chrome
         uses: browser-actions/setup-chrome@v1
         id: setup-chrome
@@ -73,14 +48,6 @@ jobs:
             fi
             sleep 1
           done
-
-          "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/spa-router.html > /tmp/spa-router-test.html
-          if ! grep -q 'data-test-result="passed"' /tmp/spa-router-test.html; then
-            echo "SPA router smoke test failed:"
-            cat /tmp/spa-router-test.html
-            exit 1
-          fi
-          grep 'آزمون مسیریابی SPA، جابه‌جایی بدون Reload و بازگشت مرورگر موفق شد' /tmp/spa-router-test.html
 
           "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/product-delete-dialog.html > /tmp/product-delete-dialog-test.html
           grep -q 'data-test-result="passed"' /tmp/product-delete-dialog-test.html

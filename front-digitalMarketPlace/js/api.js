@@ -1,20 +1,23 @@
-import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { createProduct, createProductAdmin } from "./cart.js";
-import { clearCart } from "./cart-storage.js";
-onPageReady("home", () => {
-  const productsGrid = document.getElementById("productsGrid");
-  if (!productsGrid) return;
-
-  if (productsGrid.children.length === 0) {
-    const loading = document.createElement("div");
-    loading.id = "loading";
-    loading.className = "loading";
-    loading.textContent = "در حال بارگذاری...";
-    productsGrid.appendChild(loading);
+import { checkRoleforCreateproduct } from "./Services.js";
+import { clearCart, getCartQuantity } from "./cart-storage.js";
+document.addEventListener("DOMContentLoaded", () => {
+  if (document.getElementById("productsGrid").children.length == 0) {
+    const productsGrid = document.getElementById("productsGrid");
+    // <div class="loading">در حال بارگذاری...</div>
+    productsGrid.innerHTML = "";
+    const div = document.createElement("div");
+    div.id = "loading";
+    div.classList.add("loading");
+    div.textContent = "در حال بارگذاری...";
+    productsGrid.appendChild(div);
   }
 
-  const payment = new URLSearchParams(window.location.search).get("payment");
+  const urlparams = new URLSearchParams(window.location.search);
+  const urlparams2 = new URLSearchParams(window.location.href);
+  const orderIds = urlparams2.get("orderIds");
+  const payment = urlparams.get("payment");
   if (payment === "success") {
     clearCart();
     window.history.replaceState({}, "", window.location.pathname);
@@ -23,53 +26,95 @@ onPageReady("home", () => {
     window.history.replaceState({}, "", window.location.pathname);
   }
 
+  const loginBtn = document.getElementById("loginBtn");
+
+  const registerBtn = document.getElementById("registerBtn");
+  const logoutBtn = document.getElementById("logoutBtnnnn");
+  const cartBtn = document.getElementById("cartBtn");
+  const ticketBtn = document.getElementById("ticket");
   const closeLoginBtn = document.getElementById("closeLogin");
   const closeRegisterBtn = document.getElementById("closeReg");
-  const loginPassword = document.getElementById("loginPass");
-  const registerPassword = document.getElementById("regPass");
 
-  loginPassword?.addEventListener("keydown", (event) => {
+  document.getElementById("loginPass").addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      document.getElementById("doLogin")?.click();
+      document.getElementById("doLogin").click();
     }
   });
 
-  registerPassword?.addEventListener("keydown", (event) => {
+  document.getElementById("regPass").addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      document.getElementById("doRegister")?.click();
+      document.getElementById("doRegister").click();
     }
   });
 
-  closeLoginBtn?.addEventListener("click", () => {
-    document.getElementById("loginModal")?.classList.add("hidden");
+  closeLoginBtn.addEventListener("click", () => {
+    document.getElementById("loginModal").classList.add("hidden");
     document.getElementById("loginEmail").value = "";
-    loginPassword.value = "";
+    document.getElementById("loginPass").value = "";
     clearFieldError("loginPass", "loginPassError");
   });
 
-  closeRegisterBtn?.addEventListener("click", () => {
-    document.getElementById("registerModal")?.classList.add("hidden");
+  closeRegisterBtn.addEventListener("click", () => {
+    document.getElementById("registerModal").classList.add("hidden");
     document.getElementById("regName").value = "";
     document.getElementById("regEmail").value = "";
-    registerPassword.value = "";
+    document.getElementById("regPass").value = "";
     clearFieldError("regPass", "regPassError");
   });
 
-  if (!window.__homeAuthNavigationBound) {
-    window.addEventListener("spa:open-auth", (event) => {
-      if (window.__spaCurrentPage !== "home") return;
-      if (event.detail?.view === "register") signUp();
-      else login();
-    });
-    window.__homeAuthNavigationBound = true;
-  }
-
   main();
+  document.getElementById("dashboard").addEventListener("click", (e) => {
+    e.preventDefault();
+    passDashboard();
+  });
+  registerBtn.addEventListener("click", () => {
+    signUp();
+  });
+  loginBtn.addEventListener("click", () => {
+    login();
+  });
+  logoutBtn.addEventListener("click", () => {
+    logOut();
+  });
+  cartBtn.addEventListener("click", () => {
+    window.location.href = "cartOrder.html";
+  });
+
+  ticketBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    const currentUser = JSON.parse(localStorage.getItem("user"));
+    if (currentUser.role !== "admin") {
+      window.location.href = "my-ticket.html";
+    } else {
+      window.location.href = "admin-ticket.html";
+    }
+  });
+
+  if (window.location.hash === "#login") login();
+  if (window.location.hash === "#register") signUp();
 });
-function updateHeaderAuthState() {
-  window.dispatchEvent(new Event("authStateChanged"));
+function getStoredCartQuantity() {
+  return getCartQuantity();
+}
+
+function updateHeaderAuthState(user) {
+  const isLoggedIn = Boolean(user && localStorage.getItem("token"));
+  document.getElementById("loginBtn").classList.toggle("hidden", isLoggedIn);
+  document.getElementById("registerBtn").classList.toggle("hidden", isLoggedIn);
+  document.getElementById("logoutBtnnnn").classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("dashboard").classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("ticket").classList.toggle("hidden", !isLoggedIn);
+  document.getElementById("cartBtn").classList.remove("hidden");
+  document.getElementById("cartCount").textContent =
+    new Intl.NumberFormat("fa-IR").format(getStoredCartQuantity());
+
+  if (isLoggedIn) {
+    checkRoleforCreateproduct(user);
+  } else {
+    document.getElementById("newProduct").classList.add("hidden");
+  }
 }
 
 let catalogLoadSequence = 0;
@@ -329,8 +374,8 @@ function logOut() {
 }
 function passDashboard() {
   if (window.orderIds) {
-    if (window.spaNavigate) window.spaNavigate(`dashboard.html?orderIds=${window.orderIds}`); else window.location.href = `dashboard.html?orderIds=${window.orderIds}`;
+    window.location.href = `dashboard.html?orderIds=${window.orderIds}`;
   } else {
-    if (window.spaNavigate) window.spaNavigate(`dashboard.html`); else window.location.href = `dashboard.html`;
+    window.location.href = `dashboard.html`;
   }
 }

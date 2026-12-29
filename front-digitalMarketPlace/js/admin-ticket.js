@@ -1,4 +1,3 @@
-import { onPageReady } from "./spa-lifecycle.js";
-onPageReady("admin-ticket", () => {});
+document.addEventListener("DOMContentLoaded", () => {});
 function getTicketAdmin() {}
 function createTicketAdmin(tickets) {}

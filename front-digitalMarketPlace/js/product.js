@@ -1,32 +1,26 @@
-import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { updateCartCount } from "./cart.js";
 import { addCartItem, writeCart } from "./cart-storage.js";
 import { renderPrice, formatPriceInput, toPriceDigits } from "./price-format.js";
-onPageReady("newProduct", () => {
-  const productForm = document.getElementById("productForm");
-  const priceInput = document.getElementById("price");
-  if (!productForm || !priceInput) return;
+//inside newProduct.html
+const productForm = document.getElementById("productForm");
+const priceInput = document.getElementById("price");
 
+if (priceInput) {
   priceInput.addEventListener("input", () => {
     formatPriceInput(priceInput);
     priceInput.setCustomValidity("");
   });
+}
 
-  productForm.addEventListener("submit", (event) => {
-    event.preventDefault();
+if (productForm) {
+  productForm.addEventListener("submit", (e) => {
+    e.preventDefault();
     newProduct();
   });
-
   function newProduct() {
-    const user = JSON.parse(localStorage.getItem("user") || "null");
-    if (!user || !user.id) {
-      alert("برای افزودن محصول ابتدا وارد حساب کاربری شوید.");
-      window.spaNavigate("index.html#login");
-      return;
-    }
-
-    const title = document.getElementById("title").value.trim();
+    const user = JSON.parse(localStorage.getItem("user"));
+    const title = document.getElementById("title").value;
     const price = toPriceDigits(priceInput.value);
     const numericPrice = Number(price);
 
@@ -35,38 +29,35 @@ onPageReady("newProduct", () => {
       priceInput.reportValidity();
       return;
     }
-
     const category = document.getElementById("category").value;
-    const description = document.getElementById("description").value.trim();
+    const description = document.getElementById("description").value;
+    const sellerid = user.id;
+
     const formData = new FormData();
     formData.append("title", title);
     formData.append("price", price);
     formData.append("category", category);
     formData.append("description", description);
-    formData.append("sellerid", user.id);
-
-    const selectedFile = document.getElementById("file").files[0];
-    if (selectedFile) formData.append("file", selectedFile);
+    formData.append("sellerid", sellerid);
+    formData.append("file", document.getElementById("file").files[0]);
 
     authFetch("http://127.0.0.1:8080/product/add-product", {
       method: "POST",
       body: formData,
     })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || data.message !== "ok") {
-          throw new Error(data.error || data.message || "ثبت محصول انجام نشد.");
-        }
-        window.spaNavigate("index.html");
+      .then((res) => {
+        return res.json();
       })
-      .catch((error) => {
-        alert(error.message || "ثبت محصول انجام نشد. دوباره تلاش کنید.");
+      .then((data) => {
+        if (data.message === "ok") {
+          window.location.href = "/";
+        }
       });
   }
-});
+}
 //inside product.html
-onPageReady("product", function () {
-  if (!document.getElementById("productDetail")) return;
+document.addEventListener("DOMContentLoaded", function () {
+  productDetail();
   // document.getElementById("buyNowBtn").addEventListener("click", () => {
   //   productDetail();
   // });
@@ -75,7 +66,6 @@ onPageReady("product", function () {
   const similarbtn = document.getElementById("similarbtn");
   const addToCartBtn = document.getElementById("addToCartBtn");
   if (!reviewbtn || !detailbtn || !similarbtn || !addToCartBtn) return;
-  productDetail();
   detailbtn.addEventListener("click", () => {
     detailbtn.classList.add("active");
     reviewbtn.classList.remove("active");
@@ -130,7 +120,7 @@ function buyNow() {
         const order = [{ id: data.id, title: data.title, price: data.price, quantity: 1 }];
         writeCart(order);
         localStorage.setItem("total", JSON.stringify(data.price));
-        if (window.spaNavigate) window.spaNavigate("checkout.html"); else window.location.href = "checkout.html";
+        window.location.href = "checkout.html";
       });
   }
 }

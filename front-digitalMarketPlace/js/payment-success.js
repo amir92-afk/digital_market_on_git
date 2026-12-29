@@ -1,9 +1,8 @@
-import { onPageReady } from "./spa-lifecycle.js";
 import { authFetch } from "./authFetch.js";
 import { renderPrice } from "./price-format.js";
 import { clearCart } from "./cart-storage.js";
 
-onPageReady("payment-success", async () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const state = document.getElementById("paymentState");
   const content = document.getElementById("paymentContent");
   const authority = new URLSearchParams(window.location.search).get("authority");
@@ -80,7 +79,7 @@ function startRedirectCountdown() {
     counter.textContent = new Intl.NumberFormat("fa-IR").format(Math.max(remaining, 0));
     if (remaining <= 0) {
       window.clearInterval(timer);
-      if (window.spaNavigate) window.spaNavigate("index.html", { replace: true }); else window.location.replace("index.html");
+      window.location.replace("index.html");
     }
   }, 1000);
 }

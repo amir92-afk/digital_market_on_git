@@ -21,8 +21,7 @@ function logoutAndReturnHome() {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
   window.dispatchEvent(new Event("authStateChanged"));
-  if (window.spaNavigate) window.spaNavigate("index.html", { replace: true });
-  else window.location.replace("index.html");
+  window.location.replace("index.html");
 }
 
 function renderSiteHeader() {
@@ -55,10 +54,6 @@ function renderSiteHeader() {
         ),
       );
 
-      if (user.role === "seller" || user.role === "admin") {
-        actions.appendChild(createHeaderLink("افزودن محصول", "newProduct.html", "primary"));
-      }
-
       const name = document.createElement("span");
       name.className = "header-user-name";
       name.textContent = user.name || user.email || "کاربر";
@@ -89,7 +84,6 @@ function refreshHeaderCartCount() {
 
 document.addEventListener("DOMContentLoaded", renderSiteHeader);
 window.addEventListener("authStateChanged", renderSiteHeader);
-window.addEventListener("spa:page-loaded", renderSiteHeader);
 window.addEventListener("cartUpdated", refreshHeaderCartCount);
 window.addEventListener("storage", (event) => {
   if (event.key === "user" || event.key === "token" || event.key === null) {

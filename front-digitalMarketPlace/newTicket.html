@@ -1,4 +1,22 @@
-<div class="container ticket-form-container">
+<!doctype html>
+<html dir="rtl" lang="fa">
+  <head>
+    <meta charset="UTF-8" />
+    <title>ارسال تیکت جدید</title>
+    <link rel="stylesheet" href="./style/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <a href="index.html" class="logo">دیجی‌فایل</a>
+        <div class="header-buttons">
+          <span class="user-name">کاربر</span>
+          <button class="btn-secondary">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container ticket-form-container">
       <h1>📧 ارسال تیکت جدید</h1>
       <form id="ticketForm">
         <div class="ticket-form-group">
@@ -31,3 +49,6 @@
       </form>
       <div id="result" class="ticket-result-message"></div>
     </div>
+    <script type="module" src="./js/newTicket.js"></script>
+  </body>
+</html>

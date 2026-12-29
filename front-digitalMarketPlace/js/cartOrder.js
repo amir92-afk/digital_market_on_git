@@ -1,8 +1,7 @@
-import { onPageReady } from "./spa-lifecycle.js";
 import { readCart, writeCart } from "./cart-storage.js";
 import { renderPrice } from "./price-format.js";
 
-onPageReady("cartOrder", () => {
+document.addEventListener("DOMContentLoaded", () => {
   renderCartOrder();
 
   const checkoutButton = document.getElementById("checkout-btn");
@@ -11,23 +10,20 @@ onPageReady("cartOrder", () => {
     if (orders.length === 0) return;
     const total = calculateCartTotal(orders);
     localStorage.setItem("total", JSON.stringify(total));
-    if (window.spaNavigate) window.spaNavigate("checkout.html"); else window.location.href = "checkout.html";
+    window.location.href = "checkout.html";
   });
 
-  if (!window.__cartOrderGlobalListenersBound) {
-    window.addEventListener("authStateChanged", renderCartOrder);
-    window.addEventListener("storage", (event) => {
-      if (
-        event.key === "user" ||
-        event.key === "token" ||
-        event.key === null ||
-        (typeof event.key === "string" && event.key.startsWith("order_"))
-      ) {
-        renderCartOrder();
-      }
-    });
-    window.__cartOrderGlobalListenersBound = true;
-  }
+  window.addEventListener("authStateChanged", renderCartOrder);
+  window.addEventListener("storage", (event) => {
+    if (
+      event.key === "user" ||
+      event.key === "token" ||
+      event.key === null ||
+      (typeof event.key === "string" && event.key.startsWith("order_"))
+    ) {
+      renderCartOrder();
+    }
+  });
 });
 
 function renderCartOrder() {
