@@ -38,7 +38,8 @@ jobs:
           test -s front-digitalMarketPlace/dist/index.html
           test -s front-digitalMarketPlace/dist/views/index.html
           test -s front-digitalMarketPlace/dist/views/product.html
-          test -s front-digitalMarketPlace/dist/_redirects
+          test -s front-digitalMarketPlace/netlify.toml
+          test -s front-digitalMarketPlace/vercel.json
           unexpected_pages=$(find front-digitalMarketPlace/dist -maxdepth 1 -type f -name '*.html' ! -name 'index.html' -print)
           if [ -n "$unexpected_pages" ]; then
             echo "Unexpected standalone HTML entry points found in dist:"

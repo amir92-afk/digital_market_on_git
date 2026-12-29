@@ -29,7 +29,7 @@ npm install
 npm run build
 ```
 
-Deploy the generated `dist` directory. The hosting provider must rewrite unknown frontend routes to `index.html`; Netlify's `public/_redirects` is included, and `vercel.json` includes the corresponding Vercel rewrite.
+Deploy the generated `dist` directory. The hosting provider must rewrite unknown frontend routes to `index.html`; `netlify.toml` contains the Netlify rewrite and `vercel.json` contains the corresponding Vercel rewrite.
 
 ## Backend URL
 
