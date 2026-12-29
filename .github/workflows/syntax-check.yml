@@ -75,7 +75,11 @@ jobs:
           done
 
           "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/spa-router.html > /tmp/spa-router-test.html
-          grep -q 'data-test-result="passed"' /tmp/spa-router-test.html
+          if ! grep -q 'data-test-result="passed"' /tmp/spa-router-test.html; then
+            echo "SPA router smoke test failed:"
+            cat /tmp/spa-router-test.html
+            exit 1
+          fi
           grep 'آزمون مسیریابی SPA، جابه‌جایی بدون Reload و بازگشت مرورگر موفق شد' /tmp/spa-router-test.html
 
           "${{ steps.setup-chrome.outputs.chrome-path }}" --headless --no-sandbox --disable-gpu --disable-dev-shm-usage --virtual-time-budget=10000 --dump-dom http://127.0.0.1:8765/tests/product-delete-dialog.html > /tmp/product-delete-dialog-test.html
